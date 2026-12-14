@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.848754790231">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850605627920">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.848754790231" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.850605627920" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -177,7 +177,7 @@
 <li>Performance monitoring</li>
 </ul>
 <h2 id="logging">Logging</h2>
-<!-- TODO: Serilog setup, log levels, correlation -->
+<p>Structured logging for the billing API is <a href="../../logging/overview/">Logging</a>: the bootstrap logger, one line per request, trace ids, tenant ids, redaction, and the <a href="../../logging/production-checklist/">production checklist</a>. This chapter keeps metrics, alerting, and incident response.</p>
 <h2 id="metrics">Metrics</h2>
 <!-- TODO: Key metrics, custom metrics, dashboards -->
 <h3 id="debugging-a-slow-request-from-the-browser">Debugging a slow request from the browser</h3>
@@ -209,7 +209,7 @@
 <li>TODO: Head sampling chooses at the start. Tail sampling chooses after the trace ends, which is what lets a failure stay in the sample.</li>
 </ul>
 <h2 id="sensitive-data-in-logs">Sensitive data in logs</h2>
-<!-- TODO: Redact secrets and personal data before a sink stores the event -->
+<p>Passwords, tokens, and payment data stay out of every sink. The rules, the destructuring policies, and the test that fails when a secret is stored are in <a href="../../logging/redaction/">Redaction</a>.</p>
 <h2 id="degraded-modes">Degraded modes</h2>
 <ul>
 <li>TODO: Name what the product still does when a dependency is down.</li>
@@ -235,12 +235,12 @@
     <h2>See also</h2>
 <div class="card-compact-group">
 <div class="card-compact-container">
-    <a href="/devops/monitoring/alerting/" class="group card-compact no-link">
+    <a href="/building-a-saas/logging/background-work/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
-                <span class="card-compact-title">Alerting</span>
+                <span class="card-compact-title">Background work and cost</span>
             </div>
-            <p class="card-compact-description">Proactive notification of issues.</p>
+            <p class="card-compact-description">A job has no HTTP request. The trace, the tenant, and the user have to be copied onto the message or they disappear at the boundary.</p>
         </div>
     </a>
 </div>
@@ -305,6 +305,16 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/building-a-saas/overview/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
@@ -325,12 +335,12 @@
     </a>
 </div>
 <div class="card-compact-container">
-    <a href="/csharp/aspnet-core/observability/server-timing/" class="group card-compact no-link">
+    <a href="/building-a-saas/logging/sinks/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
-                <span class="card-compact-title">Server-Timing</span>
+                <span class="card-compact-title">Sinks</span>
             </div>
-            <p class="card-compact-description">A response header that names how long each part of one request took, for the caller who received that response.</p>
+            <p class="card-compact-description">Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.</p>
         </div>
     </a>
 </div>
@@ -355,11 +365,11 @@
             
                 <nav id="retype-nextprev" class="print:hidden flex mt-14">
                     <div class="w-1/2">
-                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/11-deployment/overview/">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/overview/">
                             <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
                             <span>
                                 <span class="block text-xs font-normal text-base-text-muted">Previous</span>
-                                <span class="block mt-1">Chapter 11: Deployment</span>
+                                <span class="block mt-1">Logging</span>
                             </span>
                         </a>
                     </div>

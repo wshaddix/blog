@@ -436,6 +436,23 @@
 
 - [Overview](https://wshaddix.com/building-a-saas/11-deployment/overview.md): Getting code to production reliably and repeatedly.
 
+### Logging
+
+- [Production checklist](https://wshaddix.com/building-a-saas/logging/production-checklist.md): Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.
+- [Combined sample](https://wshaddix.com/building-a-saas/logging/everything.md): The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.
+- [Testing](https://wshaddix.com/building-a-saas/logging/testing.md): A level override that looks right in a sample can still store every framework debug line. The check is a sink that keeps the events in a list.
+- [Background work and cost](https://wshaddix.com/building-a-saas/logging/background-work.md): A job has no HTTP request. The trace, the tenant, and the user have to be copied onto the message or they disappear at the boundary.
+- [Exceptions](https://wshaddix.com/building-a-saas/logging/exceptions.md): An unknown failure is logged once, at the edge, and the client receives a problem document whose traceId is the same id as the log line.
+- [Sinks](https://wshaddix.com/building-a-saas/logging/sinks.md): Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.
+- [Redaction](https://wshaddix.com/building-a-saas/logging/redaction.md): A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.
+- [Structured logging](https://wshaddix.com/building-a-saas/logging/structured-logging.md): The message template is the contract. The values ride alongside it, so a search for InvoiceId = inv_100 still works after the sentence changes.
+- [Tenants and users](https://wshaddix.com/building-a-saas/logging/tenants.md): A line that names an invoice and not the tenant can be matched to the wrong customer. Every line written while a tenant's request runs carries that tenant and that user.
+- [Correlation](https://wshaddix.com/building-a-saas/logging/correlation.md): Search production logs by the W3C trace id. Keep a caller's correlation id only when they sent one and the value is safe to store.
+- [Request logging](https://wshaddix.com/building-a-saas/logging/request-logging.md): One completion line per HTTP request is enough. The framework's start and finish lines are not.
+- [ASP.NET Core integration](https://wshaddix.com/building-a-saas/logging/aspnet-core.md): The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.
+- [Bootstrap](https://wshaddix.com/building-a-saas/logging/bootstrap.md): Startup failures have to be logged before the host exists, and they have to be flushed before the process exits.
+- [Overview](https://wshaddix.com/building-a-saas/logging/overview.md): Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.
+
 ### 12: Operations
 
 - [Overview](https://wshaddix.com/building-a-saas/12-monitoring-operations/overview.md): Your job isn't done when code ships. Observability keeps your SaaS running smoothly.

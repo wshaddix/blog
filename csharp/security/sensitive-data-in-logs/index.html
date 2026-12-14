@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.848754790231">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850605627920">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.848754790231" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.850605627920" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -183,11 +183,13 @@
 <!-- TODO: Production redacts the classified fields. Development can keep a narrower set visible -->
 <h2 id="practical-examples">Practical Examples</h2>
 <ul>
-<li>See <a href="../../../building-a-saas/12-monitoring-operations/overview/">Building a SaaS: Monitoring</a> - Redaction before events leave the process</li>
+<li>See <a href="../../../building-a-saas/logging/redaction/">Building a SaaS: Redaction</a> - Mask secrets before they reach a sink, and prove it with a test</li>
+<li>See <a href="../../../building-a-saas/12-monitoring-operations/overview/">Building a SaaS: Monitoring</a> - Where the product chapter points at that redaction</li>
 </ul>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../../platform/logging/">Logging</a></li>
+<li>See <a href="../../../building-a-saas/logging/overview/">Building a SaaS: Logging</a></li>
 <li>See <a href="../secrets/">Secrets</a></li>
 <li>See <a href="../../../devops/monitoring/logging/">DevOps: Logging</a></li>
 </ul>
@@ -207,12 +209,52 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/devops/monitoring/logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Logging</span>
+            </div>
+            <p class="card-compact-description">Capturing application behavior for debugging and monitoring.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/building-a-saas/12-monitoring-operations/overview/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
                 <span class="card-compact-title">Overview</span>
             </div>
             <p class="card-compact-description">Your job isn't done when code ships. Observability keeps your SaaS running smoothly.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/production-checklist/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Production checklist</span>
+            </div>
+            <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/redaction/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Redaction</span>
+            </div>
+            <p class="card-compact-description">A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.</p>
         </div>
     </a>
 </div>

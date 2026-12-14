@@ -28,11 +28,12 @@ Filters in configuration, not in an `if` around every call.
 
 A short C# sample will go here. A sample longer than about 30 lines will live in a companion `.cs` file next to this page.
 
-## Related
+## Related Topics
 
-- [Observability](/csharp/aspnet-core/observability/overview)
-- [Sensitive data in logs](/csharp/security/sensitive-data-in-logs)
-- [DevOps logging](/devops/monitoring/logging)
+- See [Building a SaaS: Logging](/building-a-saas/logging/overview)
+- See [Observability](/csharp/aspnet-core/observability/overview)
+- See [Sensitive data in logs](/csharp/security/sensitive-data-in-logs)
+- See [DevOps logging](/devops/monitoring/logging)
 
 ---
 

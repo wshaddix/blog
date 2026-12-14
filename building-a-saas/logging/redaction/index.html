@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850605627920">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>Redaction</title>
+    <meta name="title" content="Redaction">
+    <meta name="description" content="A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://wshaddix.com/building-a-saas/logging/redaction/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://wshaddix.com/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wshaddix.com/building-a-saas/logging/redaction/">
+    <meta property="og:title" content="Redaction">
+    <meta property="og:description" content="A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.">
+    <meta property="og:site_name" content="Wes Shaddix">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://wshaddix.com/building-a-saas/logging/redaction/">
+    <meta name="twitter:title" content="Redaction">
+    <meta name="twitter:description" content="A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.">
+
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://wshaddix.com/building-a-saas/logging/redaction.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../../resources/css/retype.css?v=4.6.0.850605627920" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850605627920" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://wshaddix.com/" class="flex items-center leading-snug text-2xl">
+                        <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Wes Shaddix</span>
+                    </a>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                </svg>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                </svg>
+                                <span>Blog</span>
+                            </a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                        </svg>
+                                        <span>Home</span>
+                                    </a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                        </svg>
+                                        <span>Blog</span>
+                                    </a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="redaction-and-log-injection">Redaction and log injection</h1>
+<p>A value that reaches a sink is copied into every store behind that sink. The billing API treats removal of secrets as a test, not a convention.</p>
+<h2 id="values-that-stay-out-of-the-log">Values that stay out of the log</h2>
+<p>Passwords, refresh tokens, API keys, connection strings, card numbers, bank identifiers, and government identifiers stay out. So do <code translate="no" v-pre>Authorization</code> and <code translate="no" v-pre>Cookie</code> headers, password-reset URLs, and request bodies that contain any of those. A tenant id and a user id are stored. An email address is stored only when it has been classified and redacted. Another tenant&#x27;s row is not stored at all.</p>
+<p>Request logging leaves the query string off the path. If <code translate="no" v-pre>HttpLogging</code> is enabled for a diagnostic session, <code translate="no" v-pre>AddHttpLoggingRedaction</code> classifies <code translate="no" v-pre>Authorization</code> and <code translate="no" v-pre>Cookie</code>, and the allow-list is the only headers whose values are written. The completion line from <code translate="no" v-pre>UseSerilogRequestLogging</code> does not include headers. Do not add them in <code translate="no" v-pre>EnrichDiagnosticContext</code> unless the name is on that allow-list.</p>
+<h2 id="three-serilog-gates-then-the-compliance-redactor">Three Serilog gates, then the compliance redactor</h2>
+<p>They run at different points, and each one catches a different mistake.</p>
+<p><code translate="no" v-pre>Destructure.ByTransforming&lt;Signup&gt;</code> rebuilds a signup as email plus a masked password before the event is stored. An <code translate="no" v-pre>IDestructuringPolicy</code> does the same for an API credential: the provider name is kept, the key is replaced. An enricher then walks top-level properties whose names contain <code translate="no" v-pre>password</code>, <code translate="no" v-pre>secret</code>, <code translate="no" v-pre>token</code>, or <code translate="no" v-pre>apikey</code> and replaces the value. That enricher is the backstop for <code translate="no" v-pre>LogInformation(&quot;Rejected password {Password}&quot;, password)</code>, where the secret was never inside an object.</p>
+<p><code translate="no" v-pre>Filter.ByExcluding</code> from Serilog.Expressions drops an event. Use it for health paths, not for secrets. Dropping an entire signup event because it had a password also drops the email you needed. Mask the property and keep the event.</p>
+<p>Microsoft.Extensions.Compliance.Redaction classifies a value and redacts it inside the logging call, before Serilog sees it. A <code translate="no" v-pre>[LoggerMessage]</code> parameter marked with a <code translate="no" v-pre>DataClassificationAttribute</code> is handed to the redactor registered for that classification. <code translate="no" v-pre>EnableRedaction()</code> turns that path on. <code translate="no" v-pre>ILoggingBuilder.AddSerilog</code> keeps the wrapper, so the stored property is the mask. <code translate="no" v-pre>IServiceCollection.AddSerilog</code>, which the two-stage bootstrap uses, replaces the provider. In that arrangement the classified value is omitted rather than masked, which still keeps the secret out of the sink. The sample below uses the logging-builder registration so the test can see <code translate="no" v-pre>****</code>.</p>
+<p>The direct <code translate="no" v-pre>Log.Information</code> API does not consult the compliance redactor. The destructuring policy and the enricher are what cover those calls. Use both.</p>
+<p>File-based apps disable reflection-based destructuring until <code translate="no" v-pre>Serilog.Capturing.IsStructureValueSupported</code> is set true. The sample opts in so the transformed objects are stored as structures. The policies themselves do not need that switch.</p>
+<h2 id="a-test-that-fails-when-the-secret-is-stored">A test that fails when the secret is stored</h2>
+<p>The secret is the literal <code translate="no" v-pre>super-secret-value</code>. The sample logs a signup, a credential, a scalar password, and a classified email. It then renders every stored event and walks every property. The process throws if that text contains the secret, if the mask is missing, or if the email address was removed along with the password.</p>
+<p>Save the sample as <code translate="no" v-pre>logging-redaction.cs</code> and run <code translate="no" v-pre>dotnet run logging-redaction.cs</code>.</p>
+<div id="a-test-that-fails-when-the-secret-is-stored-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Worker
+#:package Microsoft.Extensions.Hosting@10.0.16
+#:package Serilog.Extensions.Hosting@11.0.1
+#:package Microsoft.Extensions.Compliance.Redaction@11.1.0
+#:package Microsoft.Extensions.Telemetry@11.1.0
+#:package System.Text.Json@11.0.1
+
+using System.Text;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Compliance.Classification;
+using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+
+// Proves a known secret never reaches the sink.
+// Save as logging-redaction.cs and run: dotnet run logging-redaction.cs
+
+AppContext.SetSwitch(&quot;Serilog.Capturing.IsStructureValueSupported&quot;, true);
+
+const string Secret = &quot;super-secret-value&quot;;
+var events = new List&lt;LogEvent&gt;();
+
+Log.Logger = new LoggerConfiguration()
+    .Destructure.ByTransforming&lt;Signup&gt;(signup =&gt; new { signup.Email, Password = &quot;****&quot; })
+    .Destructure.With&lt;ApiCredentialPolicy&gt;()
+    .Enrich.With&lt;SecretPropertyEnricher&gt;()
+    .WriteTo.Sink(new CollectingSink(events))
+    .CreateLogger();
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.ClearProviders();
+builder.Services.AddRedaction(redaction =&gt;
+    redaction.SetRedactor&lt;MaskRedactor&gt;(DataTaxonomy.Secret));
+builder.Logging.EnableRedaction();
+builder.Logging.AddSerilog(Log.Logger, dispose: false);
+
+using var host = builder.Build();
+var logger = host.Services.GetRequiredService&lt;ILoggerFactory&gt;().CreateLogger(&quot;Billing.Accounts&quot;);
+
+logger.LogInformation(&quot;Signup {@Signup}&quot;, new Signup(&quot;ada@example.com&quot;, Secret));
+logger.LogInformation(&quot;Stored credential {@Credential}&quot;, new ApiCredential(&quot;stripe&quot;, Secret));
+logger.LogInformation(&quot;Rejected password {Password}&quot;, Secret);
+BillingLog.ResetRequested(logger, Secret);
+
+await Log.CloseAndFlushAsync();
+
+var captured = new StringBuilder();
+foreach (var logEvent in events)
+{
+    using var writer = new StringWriter();
+    logEvent.RenderMessage(writer);
+    captured.Append(writer);
+    foreach (var property in logEvent.Properties.Values)
+        Walk(property, captured);
+}
+
+var text = captured.ToString();
+if (text.Contains(Secret, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;The secret reached the sink.&quot;);
+
+if (!text.Contains(&quot;****&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;Redaction left no mask, so the test cannot see that a value was removed.&quot;);
+
+if (!text.Contains(&quot;ada@example.com&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;A non-secret field was removed.&quot;);
+
+Console.WriteLine($&quot;redaction sample passed with {events.Count} events&quot;);
+foreach (var logEvent in events)
+{
+    using var writer = new StringWriter();
+    logEvent.RenderMessage(writer);
+    Console.WriteLine(&quot;EVENT &quot; + writer);
+    foreach (var property in logEvent.Properties)
+        Console.WriteLine($&quot;  {property.Key} = {property.Value}&quot;);
+}
+
+static void Walk(LogEventPropertyValue value, StringBuilder captured)
+{
+    switch (value)
+    {
+        case ScalarValue scalar:
+            captured.Append(scalar.Value);
+            break;
+        case SequenceValue sequence:
+            foreach (var element in sequence.Elements)
+                Walk(element, captured);
+            break;
+        case StructureValue structure:
+            foreach (var property in structure.Properties)
+                Walk(property.Value, captured);
+            break;
+        case DictionaryValue dictionary:
+            foreach (var element in dictionary.Elements)
+                Walk(element.Value, captured);
+            break;
+    }
+}
+
+internal sealed record Signup(string Email, string Password);
+internal sealed record ApiCredential(string Provider, string ApiKey);
+
+static class DataTaxonomy
+{
+    public static DataClassification Secret =&gt; new(&quot;Billing&quot;, nameof(Secret));
+}
+
+sealed class SecretDataAttribute : DataClassificationAttribute
+{
+    public SecretDataAttribute() : base(DataTaxonomy.Secret) { }
+}
+
+static partial class BillingLog
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = &quot;Password reset requested for {Email}&quot;)]
+    public static partial void ResetRequested(Microsoft.Extensions.Logging.ILogger logger, [SecretData] string email);
+}
+
+sealed class MaskRedactor : Redactor
+{
+    private const string Mask = &quot;****&quot;;
+
+    public override int GetRedactedLength(ReadOnlySpan&lt;char&gt; input) =&gt; Mask.Length;
+
+    public override int Redact(ReadOnlySpan&lt;char&gt; source, Span&lt;char&gt; destination)
+    {
+        Mask.AsSpan().CopyTo(destination);
+        return Mask.Length;
+    }
+}
+
+sealed class ApiCredentialPolicy : IDestructuringPolicy
+{
+    public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, out LogEventPropertyValue result)
+    {
+        if (value is not ApiCredential credential)
+        {
+            result = null!;
+            return false;
+        }
+
+        result = new StructureValue(
+        [
+            new LogEventProperty(nameof(ApiCredential.Provider), propertyValueFactory.CreatePropertyValue(credential.Provider)),
+            new LogEventProperty(nameof(ApiCredential.ApiKey), new ScalarValue(&quot;****&quot;))
+        ],
+        nameof(ApiCredential));
+        return true;
+    }
+}
+
+sealed class SecretPropertyEnricher : ILogEventEnricher
+{
+    public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
+    {
+        foreach (var property in logEvent.Properties.ToArray())
+        {
+            if (!IsSecretName(property.Key))
+                continue;
+
+            logEvent.RemovePropertyIfPresent(property.Key);
+            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(property.Key, &quot;****&quot;));
+        }
+    }
+
+    private static bool IsSecretName(string name) =&gt;
+        name.Contains(&quot;password&quot;, StringComparison.OrdinalIgnoreCase)
+        || name.Contains(&quot;secret&quot;, StringComparison.OrdinalIgnoreCase)
+        || name.Contains(&quot;token&quot;, StringComparison.OrdinalIgnoreCase)
+        || name.Contains(&quot;apikey&quot;, StringComparison.OrdinalIgnoreCase);
+}
+
+sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) =&gt; events.Add(logEvent);
+}</code></pre>
+</doc-codeblock></div>
+<div id="a-test-that-fails-when-the-secret-is-stored-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">EVENT Signup { Email: &quot;ada@example.com&quot;, Password: &quot;****&quot; }
+EVENT Stored credential ApiCredential { Provider: &quot;stripe&quot;, ApiKey: &quot;****&quot; }
+EVENT Rejected password &quot;****&quot;
+EVENT Password reset requested for &quot;****&quot;
+redaction sample passed with 4 events</code></pre>
+</doc-codeblock></div>
+<h2 id="log-injection">Log injection</h2>
+<p>A display name of <code translate="no" v-pre>Ada</code>, a newline, and <code translate="no" v-pre>[INF] Forged administrator login succeeded</code> is one property. A text formatter that writes the raw message prints a second line that looks like a real event. Compact JSON keeps the newline inside the <code translate="no" v-pre>DisplayName</code> string, so a parser sees one object. A text sink needs a formatter that replaces CR and LF in the rendered output before it writes the line. The property value is unchanged for the JSON sink. The text sink is the one that refuses to emit a raw break.</p>
+<p>Save the sample as <code translate="no" v-pre>logging-injection.cs</code> and run <code translate="no" v-pre>dotnet run logging-injection.cs</code>.</p>
+<div id="log-injection-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk
+#:package Serilog@4.4.2
+#:package Serilog.Formatting.Compact@3.1.0
+#:package Serilog.Sinks.Console@6.1.2
+
+using System.Text.Json;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
+using Serilog.Formatting.Display;
+
+// A display name that contains a newline must not become a second log line.
+// Save as logging-injection.cs and run: dotnet run logging-injection.cs
+
+var hostileName = &quot;Ada\r\n[INF] Forged administrator login succeeded&quot;;
+LogEvent? captured = null;
+
+using var logger = new LoggerConfiguration()
+    .WriteTo.Sink(new CaptureSink(logEvent =&gt; captured = logEvent))
+    .CreateLogger();
+
+logger.Information(&quot;Renamed account {DisplayName}&quot;, hostileName);
+
+if (captured is null)
+    throw new InvalidOperationException(&quot;The event never reached the sink.&quot;);
+
+var raw = Render(captured, new MessageTemplateTextFormatter(&quot;[{Level:u3}] {Message:lj}{NewLine}{Exception}&quot;, formatProvider: null));
+var safe = Render(captured, new SingleLineTextFormatter());
+var json = Render(captured, new CompactJsonFormatter());
+
+Console.WriteLine(&quot;--- raw text ---&quot;);
+Console.WriteLine(raw);
+Console.WriteLine(&quot;--- single-line text ---&quot;);
+Console.WriteLine(safe);
+Console.WriteLine(&quot;--- compact json ---&quot;);
+Console.WriteLine(json);
+
+var rawLines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+var safeLines = safe.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+if (rawLines.Length &lt; 2)
+    throw new InvalidOperationException(&quot;The raw text formatter did not show the forged extra line.&quot;);
+
+if (safeLines.Length != 1 || safeLines[0].Contains(&quot;[INF] Forged&quot;, StringComparison.Ordinal) &amp;&amp; safeLines[0].StartsWith(&quot;[INF] Forged&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;The text formatter still emitted a forged line.&quot;);
+
+if (!safeLines[0].Contains(&quot;Forged administrator login succeeded&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;The hostile text disappeared instead of staying on one line.&quot;);
+
+using var document = JsonDocument.Parse(json);
+var displayName = document.RootElement.GetProperty(&quot;DisplayName&quot;).GetString() ?? &quot;&quot;;
+if (!displayName.Contains('\n') || !displayName.Contains(&quot;Forged administrator login succeeded&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;The JSON event did not keep the display name inside one property.&quot;);
+
+if (json.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length != 1)
+    throw new InvalidOperationException(&quot;Compact JSON was more than one line.&quot;);
+
+Console.WriteLine(&quot;log injection sample passed&quot;);
+
+static string Render(LogEvent logEvent, Serilog.Formatting.ITextFormatter formatter)
+{
+    using var writer = new StringWriter();
+    formatter.Format(logEvent, writer);
+    return writer.ToString();
+}
+
+sealed class SingleLineTextFormatter : Serilog.Formatting.ITextFormatter
+{
+    private readonly MessageTemplateTextFormatter _inner = new(&quot;[{Level:u3}] {Message:lj}{Exception}&quot;, formatProvider: null);
+
+    public void Format(LogEvent logEvent, TextWriter output)
+    {
+        using var buffer = new StringWriter();
+        _inner.Format(logEvent, buffer);
+        var singleLine = buffer.ToString()
+            .Replace(&quot;\r&quot;, &quot;&quot;, StringComparison.Ordinal)
+            .Replace(&quot;\n&quot;, &quot;\\n&quot;, StringComparison.Ordinal);
+        output.WriteLine(singleLine);
+    }
+}
+
+sealed class CaptureSink(Action&lt;LogEvent&gt; capture) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) =&gt; capture(logEvent);
+}</code></pre>
+</doc-codeblock></div>
+<p>The raw formatter emits two lines. The single-line formatter and the compact JSON each emit one.</p>
+<div id="log-injection-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">--- raw text ---
+[INF] Renamed account Ada
+[INF] Forged administrator login succeeded
+
+--- single-line text ---
+[INF] Renamed account Ada\n[INF] Forged administrator login succeeded
+
+--- compact json ---
+{&quot;@mt&quot;:&quot;Renamed account {DisplayName}&quot;,&quot;DisplayName&quot;:&quot;Ada\r\n[INF] Forged administrator login succeeded&quot;}</code></pre>
+</doc-codeblock></div>
+<h2 id="related-topics">Related Topics</h2>
+<ul>
+<li>See <a href="../../../csharp/security/sensitive-data-in-logs/">Sensitive data in logs</a></li>
+<li>See <a href="../structured-logging/">Structured logging</a></li>
+<li>See <a href="../request-logging/">Request logging</a></li>
+<li>See <a href="../../../csharp/security/secrets/">Secrets</a></li>
+<li>See <a href="../testing/">Testing</a></li>
+</ul>
+<div id="retype-backlinks">
+    <h2>See also</h2>
+<div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/everything/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Combined sample</span>
+            </div>
+            <p class="card-compact-description">The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/12-monitoring-operations/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Your job isn't done when code ships. Observability keeps your SaaS running smoothly.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/production-checklist/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Production checklist</span>
+            </div>
+            <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/request-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Request logging</span>
+            </div>
+            <p class="card-compact-description">One completion line per HTTP request is enough. The framework's start and finish lines are not.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/security/sensitive-data-in-logs/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Sensitive Data in Logs</span>
+            </div>
+            <p class="card-compact-description">A value written to a log is copied into every sink that stores that log.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/structured-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Structured logging</span>
+            </div>
+            <p class="card-compact-description">The message template is the contract. The values ride alongside it, so a search for InvoiceId = inv_100 still works after the sentence changes.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tenants/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Tenants and users</span>
+            </div>
+            <p class="card-compact-description">A line that names an invoice and not the tenant can be matched to the wrong customer. Every line written while a tenant's request runs carries that tenant and that user.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing</span>
+            </div>
+            <p class="card-compact-description">A level override that looks right in a sample can still store every framework debug line. The check is a sink that keeps the events in a list.</p>
+        </div>
+    </a>
+</div>
+</div>
+</div>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/sinks/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Sinks</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/structured-logging/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Structured logging</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Redaction and log injection", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/building-a-saas/logging/redaction.md" }</script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850605627920">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>ASP.NET Core integration</title>
+    <meta name="title" content="ASP.NET Core integration">
+    <meta name="description" content="The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://wshaddix.com/building-a-saas/logging/aspnet-core/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://wshaddix.com/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wshaddix.com/building-a-saas/logging/aspnet-core/">
+    <meta property="og:title" content="ASP.NET Core integration">
+    <meta property="og:description" content="The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.">
+    <meta property="og:site_name" content="Wes Shaddix">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://wshaddix.com/building-a-saas/logging/aspnet-core/">
+    <meta name="twitter:title" content="ASP.NET Core integration">
+    <meta name="twitter:description" content="The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.">
+
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://wshaddix.com/building-a-saas/logging/aspnet-core.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../../resources/css/retype.css?v=4.6.0.850605627920" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850605627920" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://wshaddix.com/" class="flex items-center leading-snug text-2xl">
+                        <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Wes Shaddix</span>
+                    </a>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                </svg>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                </svg>
+                                <span>Blog</span>
+                            </a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                        </svg>
+                                        <span>Home</span>
+                                    </a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                        </svg>
+                                        <span>Blog</span>
+                                    </a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="aspnet-core-integration">ASP.NET Core integration</h1>
+<p>The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.</p>
+<h2 id="addserilog-and-useserilog">AddSerilog and UseSerilog</h2>
+<p><code translate="no" v-pre>builder.Services.AddSerilog(...)</code> is the registration used here. It redirects <code translate="no" v-pre>ILogger&lt;T&gt;</code> through Serilog and, when you pass the callback, builds the final logger with access to configuration and the service provider. <code translate="no" v-pre>builder.Host.UseSerilog(...)</code> is the host-builder method with the same callback shape. Use one of them. The samples use <code translate="no" v-pre>AddSerilog</code>.</p>
+<div id="addserilog-and-useserilog-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Host.UseSerilog((context, services, configuration) =&gt; configuration
+    .ReadFrom.Services(services)
+    .ReadFrom.Configuration(context.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console());</code></pre>
+</doc-codeblock></div>
+<h2 id="levels">Levels</h2>
+<p>Information is the level for something a support person would search: an invoice loaded, a receipt queued, a request completed. Debug stays off in every deployed environment. Warning is for a finished request that was slow or rejected. Error is a failed operation. Fatal is reserved for a process that cannot serve traffic.</p>
+<p>The framework logs a line for every request start, endpoint, and status write. Those bury the billing events. Override <code translate="no" v-pre>Microsoft</code> and <code translate="no" v-pre>System</code> to Warning, then put <code translate="no" v-pre>Microsoft.Hosting.Lifetime</code> back to Information so &quot;now listening&quot; and &quot;application started&quot; still appear. Entity Framework command text belongs at Warning in production as well. Turn it up to Information on a developer machine when you are reading a specific query, then put it back.</p>
+<retype-table copy-text="| Source | Minimum level | Why |
+| --- | --- | --- |
+| (default) | Information | Billing events and request completion |
+| Microsoft | Warning | Framework request chatter |
+| Microsoft.Hosting.Lifetime | Information | Process start and stop |
+| System | Warning | Runtime noise |
+| Microsoft.EntityFrameworkCore.Database.Command | Warning in production | SQL text is large and can contain parameter values |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Source</th>
+<th>Minimum level</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(default)</td>
+<td>Information</td>
+<td>Billing events and request completion</td>
+</tr>
+<tr>
+<td>Microsoft</td>
+<td>Warning</td>
+<td>Framework request chatter</td>
+</tr>
+<tr>
+<td>Microsoft.Hosting.Lifetime</td>
+<td>Information</td>
+<td>Process start and stop</td>
+</tr>
+<tr>
+<td>System</td>
+<td>Warning</td>
+<td>Runtime noise</td>
+</tr>
+<tr>
+<td>Microsoft.EntityFrameworkCore.Database.Command</td>
+<td>Warning in production</td>
+<td>SQL text is large and can contain parameter values</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>The longer prefix wins. <code translate="no" v-pre>Microsoft.Hosting.Lifetime</code> is more specific than <code translate="no" v-pre>Microsoft</code>, so lifetime events stay at Information while the rest of <code translate="no" v-pre>Microsoft.*</code> stays at Warning.</p>
+<h2 id="enrichers">Enrichers</h2>
+<p><code translate="no" v-pre>FromLogContext</code> is what makes a property pushed during a request appear on later lines. Without it, <code translate="no" v-pre>LogContext.PushProperty</code> and <code translate="no" v-pre>ILogger.BeginScope</code> do nothing visible. The other enrichers are stable facts about the process:</p>
+<ul>
+<li><code translate="no" v-pre>WithMachineName</code> and <code translate="no" v-pre>WithProcessId</code> tell you which instance wrote the line when several copies run.</li>
+<li><code translate="no" v-pre>WithEnvironmentName</code> reads <code translate="no" v-pre>ASPNETCORE_ENVIRONMENT</code>, then <code translate="no" v-pre>DOTNET_ENVIRONMENT</code>, and falls back to Production.</li>
+<li><code translate="no" v-pre>Application</code> and <code translate="no" v-pre>Version</code> are ordinary properties. The version comes from the entry assembly so a log search can be limited to one build.</li>
+</ul>
+<h2 id="configuration-in-code-and-in-json">Configuration in code and in JSON</h2>
+<p>The sample below configures the pipeline in code. In the real project the same shape lives under a <code translate="no" v-pre>Serilog</code> section and is loaded with <code translate="no" v-pre>ReadFrom.Configuration</code>. Operators can then change a level without shipping a build. Single-file publishes do not discover sink assemblies automatically, so the <code translate="no" v-pre>Using</code> array names them.</p>
+<div id="configuration-in-code-and-in-json-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;Serilog&quot;: {
+    &quot;Using&quot;: [ &quot;Serilog.Sinks.Console&quot;, &quot;Serilog.Enrichers.Environment&quot;, &quot;Serilog.Enrichers.Process&quot; ],
+    &quot;MinimumLevel&quot;: {
+      &quot;Default&quot;: &quot;Information&quot;,
+      &quot;Override&quot;: {
+        &quot;Microsoft&quot;: &quot;Warning&quot;,
+        &quot;Microsoft.Hosting.Lifetime&quot;: &quot;Information&quot;,
+        &quot;System&quot;: &quot;Warning&quot;
+      }
+    },
+    &quot;Enrich&quot;: [ &quot;FromLogContext&quot;, &quot;WithMachineName&quot;, &quot;WithEnvironmentName&quot;, &quot;WithProcessId&quot; ],
+    &quot;Properties&quot;: {
+      &quot;Application&quot;: &quot;Billing&quot;
+    },
+    &quot;WriteTo&quot;: [
+      { &quot;Name&quot;: &quot;Console&quot; }
+    ]
+  }
+}</code></pre>
+</doc-codeblock></div>
+<p>Reload-on-change updates the default level and the overrides that already exist. Adding a new override key at runtime is not picked up. Keep the keys you might tune in the file from the start.</p>
+<p>Save the sample as <code translate="no" v-pre>logging-aspnet.cs</code> and run <code translate="no" v-pre>dotnet run logging-aspnet.cs</code>. A call to <code translate="no" v-pre>/invoices/inv_7</code> logs the invoice on one line that already carries the machine, the environment, the process, the application name, and the version:</p>
+<div id="configuration-in-code-and-in-json-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[23:13:12 INF] Billing.Invoices Loaded invoice inv_7 {&quot;MachineName&quot;: &quot;cursor&quot;, &quot;EnvironmentName&quot;: &quot;Development&quot;, &quot;ProcessId&quot;: 6014, &quot;Application&quot;: &quot;Billing&quot;, &quot;Version&quot;: &quot;1.0.0.0&quot;}</code></pre>
+</doc-codeblock></div>
+<div id="configuration-in-code-and-in-json-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
+#:package Serilog.AspNetCore@11.0.1
+#:package System.Text.Json@11.0.1
+#:package Serilog.Enrichers.Environment@3.0.1
+#:package Serilog.Enrichers.Process@3.0.0
+
+using System.Reflection;
+using System.Text.Json.Serialization;
+using Serilog;
+using Serilog.Events;
+
+// Levels, enrichers, and code configuration for the billing API.
+// Save as logging-aspnet.cs and run: dotnet run logging-aspnet.cs
+// The same pipeline can be loaded from appsettings.json with ReadFrom.Configuration.
+// That JSON is shown on the ASP.NET Core page. This file stays runnable on its own.
+
+var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? &quot;1.0.0&quot;;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Services.ConfigureHttpJsonOptions(options =&gt;
+        options.SerializerOptions.TypeInfoResolverChain.Insert(0, BillingJsonContext.Default));
+    builder.Services.AddSerilog((services, configuration) =&gt; configuration
+        .ReadFrom.Services(services)
+        .MinimumLevel.Information()
+        .MinimumLevel.Override(&quot;Microsoft&quot;, LogEventLevel.Warning)
+        .MinimumLevel.Override(&quot;Microsoft.Hosting.Lifetime&quot;, LogEventLevel.Information)
+        .MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .Enrich.WithMachineName()
+        .Enrich.WithEnvironmentName()
+        .Enrich.WithProcessId()
+        .Enrich.WithProperty(&quot;Application&quot;, &quot;Billing&quot;)
+        .Enrich.WithProperty(&quot;Version&quot;, version)
+        .WriteTo.Console(outputTemplate:
+            &quot;[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext} {Message:lj} {Properties:j}{NewLine}{Exception}&quot;));
+
+    var app = builder.Build();
+    app.MapGet(&quot;/invoices/{invoiceId}&quot;, (string invoiceId, ILoggerFactory loggerFactory) =&gt;
+    {
+        var logger = loggerFactory.CreateLogger(&quot;Billing.Invoices&quot;);
+        logger.LogInformation(&quot;Loaded invoice {InvoiceId}&quot;, invoiceId);
+        return Results.Ok(new InvoiceBody(invoiceId));
+    });
+
+    await app.RunAsync();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, &quot;Billing API terminated during startup&quot;);
+    Environment.ExitCode = 1;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+internal sealed record InvoiceBody(string InvoiceId);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(InvoiceBody))]
+internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
+</doc-codeblock></div>
+<h2 id="related-topics">Related Topics</h2>
+<ul>
+<li>See <a href="../bootstrap/">Bootstrap</a></li>
+<li>See <a href="../request-logging/">Request logging</a></li>
+<li>See <a href="../structured-logging/">Structured logging</a></li>
+<li>See <a href="../../../csharp/platform/configuration-and-options/">Configuration and options</a></li>
+</ul>
+<div id="retype-backlinks">
+    <h2>See also</h2>
+<div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/bootstrap/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Bootstrap</span>
+            </div>
+            <p class="card-compact-description">Startup failures have to be logged before the host exists, and they have to be flushed before the process exits.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/production-checklist/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Production checklist</span>
+            </div>
+            <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/request-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Request logging</span>
+            </div>
+            <p class="card-compact-description">One completion line per HTTP request is enough. The framework's start and finish lines are not.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/structured-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Structured logging</span>
+            </div>
+            <p class="card-compact-description">The message template is the contract. The values ride alongside it, so a search for InvoiceId = inv_100 still works after the sentence changes.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing</span>
+            </div>
+            <p class="card-compact-description">A level override that looks right in a sample can still store every framework debug line. The check is a sink that keeps the events in a list.</p>
+        </div>
+    </a>
+</div>
+</div>
+</div>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/request-logging/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Request logging</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/bootstrap/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Bootstrap logger</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "ASP.NET Core integration", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/building-a-saas/logging/aspnet-core.md" }</script>
+</body>
+</html>

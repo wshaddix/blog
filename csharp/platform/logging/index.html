@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.848754790231">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850605627920">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.848754790231" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.850605627920" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.848754790231" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850605627920" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -180,11 +180,12 @@
 <p>Filters in configuration, not in an <code translate="no" v-pre>if</code> around every call.</p>
 <h2 id="code-example">Code example</h2>
 <p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
-<h2 id="related">Related</h2>
+<h2 id="related-topics">Related Topics</h2>
 <ul>
-<li><a href="../../aspnet-core/observability/overview/">Observability</a></li>
-<li><a href="../../security/sensitive-data-in-logs/">Sensitive data in logs</a></li>
-<li><a href="../../../devops/monitoring/logging/">DevOps logging</a></li>
+<li>See <a href="../../../building-a-saas/logging/overview/">Building a SaaS: Logging</a></li>
+<li>See <a href="../../aspnet-core/observability/overview/">Observability</a></li>
+<li>See <a href="../../security/sensitive-data-in-logs/">Sensitive data in logs</a></li>
+<li>See <a href="../../../devops/monitoring/logging/">DevOps logging</a></li>
 </ul>
 <hr>
 <p><strong>Next:</strong> <a href="../http-clients/">HTTP Clients</a></p>
@@ -212,6 +213,16 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/devops/monitoring/logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Logging</span>
+            </div>
+            <p class="card-compact-description">Capturing application behavior for debugging and monitoring.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/csharp/aspnet-core/observability/overview/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
@@ -222,12 +233,32 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/csharp/security/sensitive-data-in-logs/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
                 <span class="card-compact-title">Sensitive Data in Logs</span>
             </div>
             <p class="card-compact-description">A value written to a log is copied into every sink that stores that log.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/structured-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Structured logging</span>
+            </div>
+            <p class="card-compact-description">The message template is the contract. The values ride alongside it, so a search for InvoiceId = inv_100 still works after the sentence changes.</p>
         </div>
     </a>
 </div>

@@ -13,6 +13,8 @@ Your job isn't done when code ships. Observability keeps your SaaS running smoot
 
 ## Logging
 
+Structured logging for the billing API is [Logging](/building-a-saas/logging/overview): the bootstrap logger, one line per request, trace ids, tenant ids, redaction, and the [production checklist](/building-a-saas/logging/production-checklist). This chapter keeps metrics, alerting, and incident response.
+
 ## Metrics
 
 ### Debugging a slow request from the browser
@@ -44,6 +46,8 @@ Your job isn't done when code ships. Observability keeps your SaaS running smoot
 - TODO: Head sampling chooses at the start. Tail sampling chooses after the trace ends, which is what lets a failure stay in the sample.
 
 ## Sensitive data in logs
+
+Passwords, tokens, and payment data stay out of every sink. The rules, the destructuring policies, and the test that fails when a secret is stored are in [Redaction](/building-a-saas/logging/redaction).
 
 ## Degraded modes
 
