@@ -18,7 +18,7 @@ Your job isn't done when code ships. Observability keeps your SaaS running smoot
 
 ## Logging
 
-<!-- TODO: Serilog setup, log levels, correlation -->
+Structured logging for the billing API is [Logging](/building-a-saas/logging/overview): the bootstrap logger, one line per request, trace ids, tenant ids, redaction, and the [production checklist](/building-a-saas/logging/production-checklist). This chapter keeps metrics, alerting, and incident response.
 
 ## Metrics
 
@@ -62,7 +62,7 @@ Your job isn't done when code ships. Observability keeps your SaaS running smoot
 
 ## Sensitive data in logs
 
-<!-- TODO: Redact secrets and personal data before a sink stores the event -->
+Passwords, tokens, and payment data stay out of every sink. The rules, the destructuring policies, and the test that fails when a secret is stored are in [Redaction](/building-a-saas/logging/redaction).
 
 ## Degraded modes
 
