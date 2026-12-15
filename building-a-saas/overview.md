@@ -58,8 +58,8 @@ Each chapter builds on the previous one. You can:
 | 9 | [Billing Integration](/building-a-saas/09-billing-integration/overview) | Stripe, subscriptions, webhooks |
 | 10 | [Testing Strategy](/building-a-saas/10-testing-strategy/overview) | Unit, integration, E2E tests |
 | 11 | [Deployment](/building-a-saas/11-deployment/overview) | CI/CD, Azure, containers |
-|  | [Logging](/building-a-saas/logging/overview) | Serilog for the billing API: correlation, tenants, redaction, sinks |
-| 12 | [Monitoring & Operations](/building-a-saas/12-monitoring-operations/overview) | Metrics, alerting, incident response |
+| 12 | [Logging](/building-a-saas/logging/overview) | Serilog for the billing API: correlation, tenants, redaction, sinks |
+| 13 | [Monitoring & Operations](/building-a-saas/12-monitoring-operations/overview) | Metrics, alerting, incident response |
 
 ## Prerequisites
 

@@ -1,4 +1,4 @@
-# Logging
+# Chapter 12: Logging
 
 Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.
 
@@ -98,20 +98,21 @@ These samples configure the pipeline in code so one file runs with `dotnet run`.
 
 ## Pages in this section
 
-| Page | What it settles |
-| --- | --- |
-| [Bootstrap](/building-a-saas/logging/bootstrap) | A logger that exists before the host is built, and a flush when startup fails |
-| [ASP.NET Core integration](/building-a-saas/logging/aspnet-core) | Levels, enrichers, and configuration |
-| [Request logging](/building-a-saas/logging/request-logging) | One completion line per request |
-| [Correlation](/building-a-saas/logging/correlation) | TraceId first, and an optional correlation header |
-| [Tenants and users](/building-a-saas/logging/tenants) | Tenant id and user id on every line of that request |
-| [Structured logging](/building-a-saas/logging/structured-logging) | Templates, destructuring, and LoggerMessage |
-| [Redaction](/building-a-saas/logging/redaction) | Secrets, log injection, and a test that fails if a secret is stored |
-| [Sinks](/building-a-saas/logging/sinks) | Console, files, Seq, OpenTelemetry, and SelfLog |
-| [Exceptions](/building-a-saas/logging/exceptions) | One error log and a problem document that carries the trace id |
-| [Background work and cost](/building-a-saas/logging/background-work) | Workers, sampling, and hot paths |
-| [Testing](/building-a-saas/logging/testing) | Proving the level overrides and the sampling filter |
-| [Production checklist](/building-a-saas/logging/production-checklist) | The list to walk before a deploy |
+| # | Page | What it settles |
+| --- | --- | --- |
+| 1 | [Bootstrap](/building-a-saas/logging/bootstrap) | A logger that exists before the host is built, and a flush when startup fails |
+| 2 | [ASP.NET Core integration](/building-a-saas/logging/aspnet-core) | Levels, enrichers, and configuration |
+| 3 | [Request logging](/building-a-saas/logging/request-logging) | One completion line per request |
+| 4 | [Correlation](/building-a-saas/logging/correlation) | TraceId first, and an optional correlation header |
+| 5 | [Tenants and users](/building-a-saas/logging/tenants) | Tenant id and user id on every line of that request |
+| 6 | [Structured logging](/building-a-saas/logging/structured-logging) | Templates, destructuring, and LoggerMessage |
+| 7 | [Redaction](/building-a-saas/logging/redaction) | Secrets, classified values, and a test that fails if a secret is stored |
+| 8 | [Sinks](/building-a-saas/logging/sinks) | Console, formatters, files, Seq, OpenTelemetry, and SelfLog |
+| 9 | [Exceptions](/building-a-saas/logging/exceptions) | One error log and a problem document that carries the trace id |
+| 10 | [Background work and cost](/building-a-saas/logging/background-work) | Workers, sampling, and hot paths |
+| 11 | [Testing](/building-a-saas/logging/testing) | Proving the level overrides and the sampling filter |
+| 12 | [Combined sample](/building-a-saas/logging/everything) | The same pipeline in one file |
+| 13 | [Production checklist](/building-a-saas/logging/production-checklist) | The list to walk before a deploy |
 
 ## Related Topics
 
@@ -119,3 +120,7 @@ These samples configure the pipeline in code so one file runs with `dotnet run`.
 - See [Structured logging](/building-a-saas/logging/structured-logging)
 - See [Platform logging](/csharp/platform/logging)
 - See [Sensitive data in logs](/csharp/security/sensitive-data-in-logs)
+
+---
+
+**Next:** [Chapter 13: Monitoring & Operations](/building-a-saas/12-monitoring-operations/overview)
