@@ -1,6 +1,6 @@
 ---
 title: Exceptions
-order: 100
+order: 50
 ---
 
 # Exceptions

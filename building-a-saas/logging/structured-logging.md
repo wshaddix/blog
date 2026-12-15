@@ -1,6 +1,6 @@
 ---
 title: Structured logging
-order: 70
+order: 80
 ---
 
 # Structured logging

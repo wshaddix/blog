@@ -11,7 +11,7 @@ This is a comprehensive software engineering knowledge base covering:
 - **Design Patterns** - GoF patterns, application patterns, integration patterns
 - **DevOps** - Version control, CI/CD, containers, Azure, monitoring
 - **SDLC** - Software development lifecycle
-- **Building a SaaS** - 12-chapter comprehensive project walkthrough
+- **Building a SaaS** - 13-chapter comprehensive project walkthrough
 - **Career Development** - Career ladder, people management, team operations, soft skills
 - **Tool References** - Quick reference guides
 
@@ -102,7 +102,7 @@ retype new <title> path/to/file.md
 #### For Documentation/Content Work
 - **Fundamentals** section (`/fundamentals/overview.md`) - CS theory that underpins everything
 - **C# section** (`/csharp/overview.md`) - Core language and .NET ecosystem
-- **Building a SaaS** (`/building-a-saas/overview.md`) - 12-chapter practical project
+- **Building a SaaS** (`/building-a-saas/overview.md`) - 13-chapter practical project
 - **Career Development** (`/career-development/overview.md`) - Leadership and management topics
 
 #### For Code Development

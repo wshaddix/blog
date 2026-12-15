@@ -1,6 +1,6 @@
 ---
 title: ASP.NET Core integration
-order: 30
+order: 120
 ---
 
 # ASP.NET Core integration

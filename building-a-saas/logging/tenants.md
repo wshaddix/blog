@@ -1,6 +1,6 @@
 ---
 title: Tenants and users
-order: 60
+order: 90
 ---
 
 # Tenants and users

@@ -41,7 +41,7 @@ var safeLines = safe.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 if (rawLines.Length < 2)
     throw new InvalidOperationException("The raw text formatter did not show the forged extra line.");
 
-if (safeLines.Length != 1 || safeLines[0].Contains("[INF] Forged", StringComparison.Ordinal) && safeLines[0].StartsWith("[INF] Forged", StringComparison.Ordinal))
+if (safeLines.Length != 1 || safeLines[0].StartsWith("[INF] Forged", StringComparison.Ordinal))
     throw new InvalidOperationException("The text formatter still emitted a forged line.");
 
 if (!safeLines[0].Contains("Forged administrator login succeeded", StringComparison.Ordinal))

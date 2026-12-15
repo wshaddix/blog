@@ -1,6 +1,6 @@
 ---
 title: Sinks
-order: 90
+order: 60
 ---
 
 # Sinks
@@ -10,6 +10,123 @@ Development reads a text console. Production writes one JSON object per line, ke
 ## Console
 
 `WriteTo.Console()` with the default template is readable in a terminal. `CompactJsonFormatter` writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from `BILLING_ENV=Production`. Output themes apply to the text formatter only.
+
+## Formatters and forged lines
+
+A display name arrives from a signup form as three pieces: `Ada`, a carriage return and line feed, and the text `[INF] Forged administrator login succeeded`. Serilog stores all of it as one property, and it is right to. The value is one string.
+
+Formatting is where it goes wrong. A text formatter writes the property value as it stands, so the newline starts a new line and a reader cannot tell that line from a real event. An operator who greps for `INF` finds a login that never happened.
+
+Text and JSON need opposite treatment:
+
+1. With a text formatter, replace CR and LF before the line is written. `SingleLineTextFormatter` writes the escape sequence `\n` instead, so the forged text stays visible on the same line as `Ada`.
+2. With compact JSON, change nothing. The newline stays inside the `DisplayName` string as `\r\n`, and a parser returns one object with one property.
+
+Escaping rather than deleting is deliberate. `Forged administrator login succeeded` stays searchable, so you can find the account that sent it.
+
+Save the sample as `logging-injection.cs` and run `dotnet run logging-injection.cs`.
+
+```csharp
+#:sdk Microsoft.NET.Sdk
+#:package Serilog@4.4.2
+#:package Serilog.Formatting.Compact@3.1.0
+#:package Serilog.Sinks.Console@6.1.2
+
+using System.Text.Json;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
+using Serilog.Formatting.Display;
+
+// A display name that contains a newline must not become a second log line.
+// Save as logging-injection.cs and run: dotnet run logging-injection.cs
+
+var hostileName = "Ada\r\n[INF] Forged administrator login succeeded";
+LogEvent? captured = null;
+
+using var logger = new LoggerConfiguration()
+    .WriteTo.Sink(new CaptureSink(logEvent => captured = logEvent))
+    .CreateLogger();
+
+logger.Information("Renamed account {DisplayName}", hostileName);
+
+if (captured is null)
+    throw new InvalidOperationException("The event never reached the sink.");
+
+var raw = Render(captured, new MessageTemplateTextFormatter("[{Level:u3}] {Message:lj}{NewLine}{Exception}", formatProvider: null));
+var safe = Render(captured, new SingleLineTextFormatter());
+var json = Render(captured, new CompactJsonFormatter());
+
+Console.WriteLine("--- raw text ---");
+Console.WriteLine(raw);
+Console.WriteLine("--- single-line text ---");
+Console.WriteLine(safe);
+Console.WriteLine("--- compact json ---");
+Console.WriteLine(json);
+
+var rawLines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+var safeLines = safe.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+if (rawLines.Length < 2)
+    throw new InvalidOperationException("The raw text formatter did not show the forged extra line.");
+
+if (safeLines.Length != 1 || safeLines[0].StartsWith("[INF] Forged", StringComparison.Ordinal))
+    throw new InvalidOperationException("The text formatter still emitted a forged line.");
+
+if (!safeLines[0].Contains("Forged administrator login succeeded", StringComparison.Ordinal))
+    throw new InvalidOperationException("The hostile text disappeared instead of staying on one line.");
+
+using var document = JsonDocument.Parse(json);
+var displayName = document.RootElement.GetProperty("DisplayName").GetString() ?? "";
+if (!displayName.Contains('\n') || !displayName.Contains("Forged administrator login succeeded", StringComparison.Ordinal))
+    throw new InvalidOperationException("The JSON event did not keep the display name inside one property.");
+
+if (json.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length != 1)
+    throw new InvalidOperationException("Compact JSON was more than one line.");
+
+Console.WriteLine("log injection sample passed");
+
+static string Render(LogEvent logEvent, Serilog.Formatting.ITextFormatter formatter)
+{
+    using var writer = new StringWriter();
+    formatter.Format(logEvent, writer);
+    return writer.ToString();
+}
+
+sealed class SingleLineTextFormatter : Serilog.Formatting.ITextFormatter
+{
+    private readonly MessageTemplateTextFormatter _inner = new("[{Level:u3}] {Message:lj}{Exception}", formatProvider: null);
+
+    public void Format(LogEvent logEvent, TextWriter output)
+    {
+        using var buffer = new StringWriter();
+        _inner.Format(logEvent, buffer);
+        var singleLine = buffer.ToString()
+            .Replace("\r", "", StringComparison.Ordinal)
+            .Replace("\n", "\\n", StringComparison.Ordinal);
+        output.WriteLine(singleLine);
+    }
+}
+
+sealed class CaptureSink(Action<LogEvent> capture) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) => capture(logEvent);
+}
+```
+
+The raw formatter emits two lines. The single-line formatter and the compact JSON each emit one.
+
+```text
+--- raw text ---
+[INF] Renamed account Ada
+[INF] Forged administrator login succeeded
+
+--- single-line text ---
+[INF] Renamed account Ada\n[INF] Forged administrator login succeeded
+
+--- compact json ---
+{"@mt":"Renamed account {DisplayName}","DisplayName":"Ada\r\n[INF] Forged administrator login succeeded"}
+```
 
 ## File
 
@@ -121,5 +238,6 @@ The rolling file contains `inv_200`. SelfLog reports connection refused for Seq 
 
 - See [Bootstrap](/building-a-saas/logging/bootstrap)
 - See [OpenTelemetry](/building-a-saas/12-monitoring-operations/overview#opentelemetry)
+- See [Redaction](/building-a-saas/logging/redaction)
 - See [Background work and cost](/building-a-saas/logging/background-work)
 - See [DevOps logging](/devops/monitoring/logging)

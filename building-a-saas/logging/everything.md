@@ -1,6 +1,6 @@
 ---
 title: Combined sample
-order: 125
+order: 20
 ---
 
 # Combined sample

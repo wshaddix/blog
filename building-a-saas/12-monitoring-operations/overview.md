@@ -3,7 +3,7 @@ title: Overview
 order: 1
 ---
 
-# Chapter 12: Monitoring & Operations
+# Chapter 13: Monitoring & Operations
 
 Your job isn't done when code ships. Observability keeps your SaaS running smoothly.
 

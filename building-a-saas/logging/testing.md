@@ -1,6 +1,6 @@
 ---
 title: Testing
-order: 120
+order: 30
 ---
 
 # Testing logging

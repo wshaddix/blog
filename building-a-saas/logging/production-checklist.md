@@ -1,6 +1,6 @@
 ---
 title: Production checklist
-order: 130
+order: 10
 ---
 
 # Production checklist
@@ -17,8 +17,8 @@ Walk this list against the billing API before a deploy. Each item is implemented
 6. Outbound `HttpClient` calls continue `traceparent`. Jobs carry the trace, the tenant, and the user on the message. See [Background work](/building-a-saas/logging/background-work).
 7. Tenant id and user id are on every line of a tenant request. A line never includes another tenant's payload. See [Tenants and users](/building-a-saas/logging/tenants).
 8. Messages use templates. Hot paths use `[LoggerMessage]`. See [Structured logging](/building-a-saas/logging/structured-logging).
-9. Passwords, tokens, connection strings, card data, and `Authorization` headers cannot be found in a test sink. A text formatter cannot be split into a forged second line. See [Redaction](/building-a-saas/logging/redaction).
-10. Production stdout is compact JSON. A rolling file, if you keep one, has a size cap and a retention cap and sits behind the async sink. Seq is local only. OTLP is the export, with `service.name` set. `SelfLog` is enabled. See [Sinks](/building-a-saas/logging/sinks).
+9. Passwords, tokens, connection strings, card data, and `Authorization` headers cannot be found in a test sink. See [Redaction](/building-a-saas/logging/redaction).
+10. Production stdout is compact JSON. A rolling file, if you keep one, has a size cap and a retention cap and sits behind the async sink. Seq is local only. OTLP is the export, with `service.name` set. `SelfLog` is enabled. A text formatter cannot be split into a forged second line. See [Sinks](/building-a-saas/logging/sinks).
 11. An unknown exception is logged once. The problem document carries the same trace id and does not carry the exception message. See [Exceptions](/building-a-saas/logging/exceptions).
 12. Information logs are not written per row. Warnings on a sampled source are kept. See [Testing](/building-a-saas/logging/testing).
 
