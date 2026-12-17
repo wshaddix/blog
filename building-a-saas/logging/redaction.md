@@ -1,109 +1,86 @@
 # Redaction
 
-A secret that reaches a sink has already been copied. The console buffer keeps it, the file sink writes it, the collector indexes it, and the search cluster keeps a replica. By then the fix is not deleting the line. It is rotating the credential and writing the incident up.
+Redaction replaces a sensitive value with a mask such as `****` before the value is stored. A **sink** is a destination that stores log events, such as the console, a file, or a log-search service.
 
-This page starts with the values that never belong in a log, maps where each hook runs, and splits the masking between Serilog and Microsoft logging. It ends with a sample that fails if a secret reaches the sink.
+The safest approach is to leave secrets out of logging calls entirely. Redaction is a safety net for mistakes, not a reason to log a secret. Once a real secret reaches a sink, it may already have been copied to several places. Rotate the credential and follow your incident process; deleting one log line is not enough.
 
-## What never belongs in a log
+Here is the result this page works toward. The sample deliberately uses a fake secret so it can prove that the safety net works:
 
-Decide the list before you choose a mechanism. Every hook later on this page is a way to enforce the list, and none of them is a reason to log the value in the first place.
+```csharp
+logger.LogInformation(
+    "Signup {@Signup}",
+    new Signup("ada@example.com", "super-secret-value"));
+
+internal sealed record Signup(string Email, string Password);
+```
+
+```text
+Signup { Email: "ada@example.com", Password: "****" }
+```
+
+The email remains available for the example, but the password does not reach the sink. The steps below show how to apply that pattern in an application and how to test it.
+
+## What stays out of logs
+
+Decide which values your application must never store before choosing a redaction mechanism.
 
 | Keep out of every sink | Store instead |
 | --- | --- |
 | Passwords, refresh tokens, API keys, connection strings | Tenant id and user id |
 | Card numbers, bank identifiers, government identifiers | Invoice id, endpoint name, status code |
-| `Authorization` and `Cookie` headers | Header values that are on the allow-list |
+| `Authorization` and `Cookie` headers | Only header values on an explicit allow-list |
 | Password-reset URLs | The user id the reset was issued for |
-| Request bodies that contain any of the above | Nothing. Leave the body out. |
+| Request bodies containing sensitive values | Nothing. Leave the body out. |
 
-Two rules go with that table. An email address is stored only after you classify it and redact it; the Microsoft logging section below shows how. And another tenant's row is never logged at all, because redaction hides a value while tenancy decides whether the event should exist.
+Email addresses and other personal data need a data classification and a policy too. The sample keeps `ada@example.com` in the transformed `Signup` to prove that redaction preserves approved fields. It separately classifies and masks an email passed to a `[LoggerMessage]` method.
 
-## What shows up in a log
+Redaction also does not enforce tenant isolation. Never log another tenant's row: redaction can hide a value, but tenancy decides whether the event should exist at all.
 
-Most secrets reach a log without anyone typing them. A reset token sits in a query string, a bearer token sits in an `Authorization` header, and a card number sits in a request body. Each surface has its own rule.
+## Choose the right protection
 
-Request logging already leaves the query string off the path, since reset tokens and API keys turn up there. `IncludeQueryInRequestPath` stays `false`, because the path is enough to find the route. The [request logging](/building-a-saas/logging/request-logging) page covers the rest of the completion line.
+Different logging calls need different hooks. Use this table to choose the one that matches your situation.
 
-A diagnostic session may turn on `HttpLogging`, which does write headers and bodies. When it does, two things have to be true:
+| What you are logging | Use | Important limitation |
+| --- | --- | --- |
+| An object whose type you know, such as `Signup` | `Destructure.ByTransforming<T>` | Only applies to the types you name |
+| A plain property such as `{Password}` | A name-based `ILogEventEnricher` | Only sees top-level properties |
+| A parameter on a `[LoggerMessage]` method | A data classification and redactor | Does not run for direct Serilog calls |
+| Objects that need custom matching logic | An `IDestructuringPolicy` | More code; usually an advanced option |
 
-1. `AddHttpLoggingRedaction` is called, so `Authorization` and `Cookie` are classified and their values are redacted.
-2. A header value is written only when its name is on the allow-list.
+Start with explicit transforms for objects and the name-based enricher as a fallback. Add Microsoft logging redaction for classified `[LoggerMessage]` parameters. Use a custom destructuring policy when a transform cannot express the matching rule.
 
-A request body is not on that list at all, so it stays out. The completion line from `UseSerilogRequestLogging` leaves headers out entirely. The same rule applies inside `EnrichDiagnosticContext`: add a header only when its name is on that allow-list. A header that is not on the list stays out, even when it looks harmless today.
+No single hook catches every shape. The complete sample registers all four so each one can be verified, but they are not interchangeable.
 
-## Where each hook runs
+## 1. Redact properties on a known type
 
-A Serilog event passes through four stages, and a secret can be caught at any of them. The hooks are not interchangeable. Each one sees a different shape of value, which is why the sample registers all of them.
+When a log template uses `{@Signup}`, Serilog **destructures** the object: it turns the object's properties into structured log properties. See [Structured logging](/building-a-saas/logging/structured-logging) for more about the `@` operator.
 
-| Stage | Hook | Catches | Misses |
-| --- | --- | --- | --- |
-| The logging call | A `[LoggerMessage]` parameter with a classification, plus `EnableRedaction()` | The parameters you marked | `Log.Information` and every other direct Serilog call |
-| Destructuring | `Destructure.ByTransforming<T>` | Objects of a type named at startup | Scalars, and types you did not name |
-| Destructuring | `IDestructuringPolicy` | Any object the policy decides to match | Scalars |
-| After the event exists | `ILogEventEnricher` | Top-level properties, matched by name | Properties nested inside a structure |
-
-The table is ordered by when each hook runs, and the next two sections take it in that order: Serilog first, then Microsoft. The first row is the only one that works before Serilog holds a value. The rest operate on values Serilog has already accepted, which is why they can mask a secret but cannot stop the argument from being passed.
-
-## Serilog redaction
-
-Destructuring is how Serilog turns an object into named properties, and that is the moment to decide which properties are allowed to exist. Three hooks cover the three shapes a secret usually takes.
-
-These hooks see every event Serilog builds, including a direct `Log.Information` call. The compliance redactor in the next section covers the one path that runs earlier, before the event exists.
+Add a transform where you configure `Log.Logger`, normally in `Program.cs`:
 
 ```csharp
 Log.Logger = new LoggerConfiguration()
-    .Destructure.ByTransforming<Signup>(signup => new { signup.Email, Password = "****" })
-    .Destructure.With<ApiCredentialPolicy>()
-    .Enrich.With<SecretPropertyEnricher>()
-    .WriteTo.Sink(new CollectingSink(events))
+    .Destructure.ByTransforming<Signup>(signup => new
+    {
+        signup.Email,
+        Password = "****"
+    })
+    // Add enrichers and sinks here.
     .CreateLogger();
 ```
 
-The three are ordered by how much the logger knows at configuration time: a type you can name, a type a policy can match, and a bare scalar with no type at all.
+The anonymous object is an allow-list of fields to store. It keeps `Email` and replaces `Password` with `****`. If someone later adds another property to `Signup`, that property does not automatically appear in the log.
 
-### 1. Transform a specific type
+Prefer this approach for request objects and DTOs your code owns. It is small, explicit, and easy to review.
 
-`Destructure.ByTransforming<Signup>` runs when Serilog destructures a `Signup`. The callback returns the shape to store, so the transform keeps the email and replaces the password with `****`.
+## 2. Add a fallback for plain properties
 
-The type is named when the logger is configured. That makes this the smallest hook to write, and it limits it to types your own code owns and can name in that spot.
-
-### 2. Destructuring policy
-
-An `IDestructuringPolicy` does the same job for a type that is easier to match while the event is being built. `ApiCredentialPolicy` keeps the provider name and replaces the API key.
-
-```csharp
-sealed class ApiCredentialPolicy : IDestructuringPolicy
-{
-    public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, out LogEventPropertyValue result)
-    {
-        if (value is not ApiCredential credential)
-        {
-            result = null!;
-            return false;
-        }
-
-        result = new StructureValue(
-        [
-            new LogEventProperty(nameof(ApiCredential.Provider), propertyValueFactory.CreatePropertyValue(credential.Provider)),
-            new LogEventProperty(nameof(ApiCredential.ApiKey), new ScalarValue("****"))
-        ],
-        nameof(ApiCredential));
-        return true;
-    }
-}
-```
-
-The `return false` matters here. Serilog consults the policies in order and takes the first one that returns `true`, so a policy that claims every object quietly switches off the ones registered after it. Only `ApiCredential` is claimed here. Everything else falls through to the next policy, and finally to reflection.
-
-### 3. LogEvent enrichment
-
-An enricher runs after the event exists, which is what lets it match a property by name. That matters when a secret is a plain argument, with no object around it:
+A transform only sees an object being destructured. It cannot help with a plain argument like this one:
 
 ```csharp
 logger.LogInformation("Rejected password {Password}", password);
 ```
 
-Steps 1 and 2 only ever see objects, so neither one touches that call. `SecretPropertyEnricher` walks the top-level properties, and when a name contains `password`, `secret`, `token`, or `apikey`, the value is replaced with `****`.
+An enricher runs after Serilog creates the event. This enricher checks each top-level property name and replaces values whose names contain `password`, `secret`, `token`, or `apikey`:
 
 ```csharp
 sealed class SecretPropertyEnricher : ILogEventEnricher
@@ -116,7 +93,8 @@ sealed class SecretPropertyEnricher : ILogEventEnricher
                 continue;
 
             logEvent.RemovePropertyIfPresent(property.Key);
-            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(property.Key, "****"));
+            logEvent.AddPropertyIfAbsent(
+                propertyFactory.CreateProperty(property.Key, "****"));
         }
     }
 
@@ -128,27 +106,19 @@ sealed class SecretPropertyEnricher : ILogEventEnricher
 }
 ```
 
-The name matching is blunt on purpose. It catches the argument a developer did not stop to think about, and it costs one pass over a handful of properties. The trade-off is that a harmless name such as `TokenCount` is masked too.
+Register it with the other Serilog configuration:
 
-### Why all three
+```csharp
+.Enrich.With<SecretPropertyEnricher>()
+```
 
-No single hook covers all three shapes. `ByTransforming` needs the type at configuration time, a policy needs an object to match, and the enricher only looks at the top level. With all three registered, a new call site still deserves a review, but the common mistakes are caught before anyone reads the logs.
+This is deliberately broad so it catches a property a developer did not stop to consider. That also means it masks harmless names such as `TokenCount`. It does not inspect properties nested inside a destructured object, which is why the explicit transform is still necessary.
 
-### Turn on structure values
+## 3. Redact classified LoggerMessage parameters
 
-A file-based app turns reflection-based destructuring off until you set `Serilog.Capturing.IsStructureValueSupported` to `true`. The destructuring policies still run with the switch off. What changes is whether the result is stored as a structure, so set the switch, as the sample does, when you want the transformed objects to keep their property names.
+`Microsoft.Extensions.Compliance.Redaction` works before Serilog creates an event. You mark a `[LoggerMessage]` parameter with a classification, register a redactor for that classification, and enable redaction in the logging pipeline.
 
-## Microsoft logging redaction
-
-`Microsoft.Extensions.Compliance.Redaction` works from the other end. You tag the value where it enters the application, and the redactor runs inside the logging call, before Serilog builds the event. What reaches the sink is the mask, not the secret.
-
-It is a second layer, not a replacement. This path only sees parameters you marked on a `[LoggerMessage]` method, and the Serilog hooks above see everything else that reaches an event. Register both.
-
-### Wire it up
-
-1. Mark a `[LoggerMessage]` parameter with a `DataClassificationAttribute`.
-2. Register a redactor for that classification with `AddRedaction`.
-3. Call `EnableRedaction()` so the logging pipeline applies it.
+First, define the classification, its attribute, and the logging method:
 
 ```csharp
 static class DataTaxonomy
@@ -163,165 +133,18 @@ sealed class SecretDataAttribute : DataClassificationAttribute
 
 static partial class BillingLog
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = "Password reset requested for {Email}")]
-    public static partial void ResetRequested(Microsoft.Extensions.Logging.ILogger logger, [SecretData] string email);
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Password reset requested for {Email}")]
+    public static partial void ResetRequested(
+        Microsoft.Extensions.Logging.ILogger logger,
+        [SecretData] string email);
 }
 ```
 
-The generator hands a marked parameter to the redactor registered for its classification. `MaskRedactor` writes `****` and never reads the input, which puts the decision in one place instead of at every call site.
-
-### The two `AddSerilog` overloads
-
-Two extension methods share the name, and they behave differently here.
-
-- `builder.Logging.AddSerilog(...)` adds Serilog as a provider to the pipeline that is already there. The redaction wrapper survives, so the property stored in the event is the mask, `****`.
-- `builder.Services.AddSerilog(...)` is what the two-stage bootstrap uses. It replaces the provider set, and the classified value is left out of the event instead of being masked.
-
-Both keep the secret out of the sink, so either one satisfies the security requirement. Only the first one lets a test assert that `****` is present. The sample calls the logging-builder overload for that reason.
-
-### Direct Serilog calls skip the redactor
-
-`Log.Information` does not go through `ILogger`, so the compliance redactor never runs for it. The destructuring policy and the name-based enricher from the Serilog section cover those calls. Keep both registered even when every call site uses `[LoggerMessage]`, because the next `Log.Warning` in a catch block will not carry a classification.
-
-## A test that fails when the secret is stored
-
-The sample uses the literal `super-secret-value` so the assertion can search for it. Four values are logged, one for each mask:
-
-1. A signup, so `Destructure.ByTransforming<Signup>` masks the password and keeps the email.
-2. An API credential, so `ApiCredentialPolicy` masks the key and keeps the provider.
-3. A scalar password, so `SecretPropertyEnricher` masks the property.
-4. A classified email, so the compliance redactor masks the parameter.
-
-The program then renders every stored event and walks every property, including values nested in structures, sequences, and dictionaries. It throws when:
-
-- The rendered text contains the secret.
-- No `****` is present, which would mean the test cannot tell that anything was removed.
-- `ada@example.com` is gone, which would mean the transform dropped a field it was supposed to keep.
-
-The third check catches a transform that removes too much: it drops the email along with the password, passes the first two checks, and fails this one.
-
-Save the sample as `logging-redaction.cs` and run `dotnet run logging-redaction.cs`.
+Next, define the redactor. This one always returns `****` and never reads the original value:
 
 ```csharp
-#:sdk Microsoft.NET.Sdk.Worker
-#:package Microsoft.Extensions.Hosting@10.0.16
-#:package Serilog.Extensions.Hosting@11.0.1
-#:package Microsoft.Extensions.Compliance.Redaction@11.1.0
-#:package Microsoft.Extensions.Telemetry@11.1.0
-#:package System.Text.Json@11.0.1
-
-using System.Text;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Compliance.Classification;
-using Microsoft.Extensions.Compliance.Redaction;
-using Microsoft.Extensions.Logging;
-using Serilog;
-using Serilog.Core;
-using Serilog.Events;
-
-// Proves a known secret never reaches the sink.
-// Save as logging-redaction.cs and run: dotnet run logging-redaction.cs
-
-AppContext.SetSwitch("Serilog.Capturing.IsStructureValueSupported", true);
-
-const string Secret = "super-secret-value";
-var events = new List<LogEvent>();
-
-Log.Logger = new LoggerConfiguration()
-    .Destructure.ByTransforming<Signup>(signup => new { signup.Email, Password = "****" })
-    .Destructure.With<ApiCredentialPolicy>()
-    .Enrich.With<SecretPropertyEnricher>()
-    .WriteTo.Sink(new CollectingSink(events))
-    .CreateLogger();
-
-var builder = Host.CreateApplicationBuilder(args);
-builder.Logging.ClearProviders();
-builder.Services.AddRedaction(redaction =>
-    redaction.SetRedactor<MaskRedactor>(DataTaxonomy.Secret));
-builder.Logging.EnableRedaction();
-builder.Logging.AddSerilog(Log.Logger, dispose: false);
-
-using var host = builder.Build();
-var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Billing.Accounts");
-
-logger.LogInformation("Signup {@Signup}", new Signup("ada@example.com", Secret));
-logger.LogInformation("Stored credential {@Credential}", new ApiCredential("stripe", Secret));
-logger.LogInformation("Rejected password {Password}", Secret);
-BillingLog.ResetRequested(logger, Secret);
-
-await Log.CloseAndFlushAsync();
-
-var captured = new StringBuilder();
-foreach (var logEvent in events)
-{
-    using var writer = new StringWriter();
-    logEvent.RenderMessage(writer);
-    captured.Append(writer);
-    foreach (var property in logEvent.Properties.Values)
-        Walk(property, captured);
-}
-
-var text = captured.ToString();
-if (text.Contains(Secret, StringComparison.Ordinal))
-    throw new InvalidOperationException("The secret reached the sink.");
-
-if (!text.Contains("****", StringComparison.Ordinal))
-    throw new InvalidOperationException("Redaction left no mask, so the test cannot see that a value was removed.");
-
-if (!text.Contains("ada@example.com", StringComparison.Ordinal))
-    throw new InvalidOperationException("A non-secret field was removed.");
-
-Console.WriteLine($"redaction sample passed with {events.Count} events");
-foreach (var logEvent in events)
-{
-    using var writer = new StringWriter();
-    logEvent.RenderMessage(writer);
-    Console.WriteLine("EVENT " + writer);
-    foreach (var property in logEvent.Properties)
-        Console.WriteLine($"  {property.Key} = {property.Value}");
-}
-
-static void Walk(LogEventPropertyValue value, StringBuilder captured)
-{
-    switch (value)
-    {
-        case ScalarValue scalar:
-            captured.Append(scalar.Value);
-            break;
-        case SequenceValue sequence:
-            foreach (var element in sequence.Elements)
-                Walk(element, captured);
-            break;
-        case StructureValue structure:
-            foreach (var property in structure.Properties)
-                Walk(property.Value, captured);
-            break;
-        case DictionaryValue dictionary:
-            foreach (var element in dictionary.Elements)
-                Walk(element.Value, captured);
-            break;
-    }
-}
-
-internal sealed record Signup(string Email, string Password);
-internal sealed record ApiCredential(string Provider, string ApiKey);
-
-static class DataTaxonomy
-{
-    public static DataClassification Secret => new("Billing", nameof(Secret));
-}
-
-sealed class SecretDataAttribute : DataClassificationAttribute
-{
-    public SecretDataAttribute() : base(DataTaxonomy.Secret) { }
-}
-
-static partial class BillingLog
-{
-    [LoggerMessage(Level = LogLevel.Information, Message = "Password reset requested for {Email}")]
-    public static partial void ResetRequested(Microsoft.Extensions.Logging.ILogger logger, [SecretData] string email);
-}
-
 sealed class MaskRedactor : Redactor
 {
     private const string Mask = "****";
@@ -334,10 +157,45 @@ sealed class MaskRedactor : Redactor
         return Mask.Length;
     }
 }
+```
 
+Finally, register the redactor and enable the pipeline before building the host:
+
+```csharp
+builder.Services.AddRedaction(redaction =>
+    redaction.SetRedactor<MaskRedactor>(DataTaxonomy.Secret));
+builder.Logging.EnableRedaction();
+builder.Logging.AddSerilog(Log.Logger, dispose: false);
+```
+
+A call to `BillingLog.ResetRequested(logger, email)` now stores the mask:
+
+```text
+Password reset requested for "****"
+```
+
+### Use the logging-builder AddSerilog overload here
+
+Two `AddSerilog` extension methods behave differently in this setup:
+
+- `builder.Logging.AddSerilog(...)` adds Serilog to the existing Microsoft logging pipeline. The redaction wrapper remains in place, so the event contains `****`.
+- `builder.Services.AddSerilog(...)`, used by the two-stage bootstrap samples, replaces the provider set. The classified value is omitted from the event rather than masked.
+
+Both keep the secret out of the sink. The sample uses `builder.Logging.AddSerilog(...)` so its test can also prove that the mask is present.
+
+This redactor only handles parameters marked on `[LoggerMessage]` methods. A direct call such as `Log.Warning(...)` does not pass through `ILogger`, so it skips this redactor. Keep the Serilog protections registered for those calls.
+
+## 4. Advanced: add a custom destructuring policy
+
+An `IDestructuringPolicy` is useful when custom code must decide whether to handle an object. This example keeps an API credential's provider and masks its key:
+
+```csharp
 sealed class ApiCredentialPolicy : IDestructuringPolicy
 {
-    public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, out LogEventPropertyValue result)
+    public bool TryDestructure(
+        object value,
+        ILogEventPropertyValueFactory propertyValueFactory,
+        out LogEventPropertyValue result)
     {
         if (value is not ApiCredential credential)
         {
@@ -347,48 +205,88 @@ sealed class ApiCredentialPolicy : IDestructuringPolicy
 
         result = new StructureValue(
         [
-            new LogEventProperty(nameof(ApiCredential.Provider), propertyValueFactory.CreatePropertyValue(credential.Provider)),
+            new LogEventProperty(
+                nameof(ApiCredential.Provider),
+                propertyValueFactory.CreatePropertyValue(credential.Provider)),
             new LogEventProperty(nameof(ApiCredential.ApiKey), new ScalarValue("****"))
         ],
         nameof(ApiCredential));
         return true;
     }
 }
-
-sealed class SecretPropertyEnricher : ILogEventEnricher
-{
-    public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
-    {
-        foreach (var property in logEvent.Properties.ToArray())
-        {
-            if (!IsSecretName(property.Key))
-                continue;
-
-            logEvent.RemovePropertyIfPresent(property.Key);
-            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(property.Key, "****"));
-        }
-    }
-
-    private static bool IsSecretName(string name) =>
-        name.Contains("password", StringComparison.OrdinalIgnoreCase)
-        || name.Contains("secret", StringComparison.OrdinalIgnoreCase)
-        || name.Contains("token", StringComparison.OrdinalIgnoreCase)
-        || name.Contains("apikey", StringComparison.OrdinalIgnoreCase);
-}
-
-sealed class CollectingSink(List<LogEvent> events) : ILogEventSink
-{
-    public void Emit(LogEvent logEvent) => events.Add(logEvent);
-}
 ```
 
+Register it with `.Destructure.With<ApiCredentialPolicy>()`.
+
+The `return false` is essential. Serilog uses the first policy that returns `true`. A policy that claims every object prevents later policies from running. This policy claims only `ApiCredential`; other values continue through the remaining policies and normal destructuring.
+
+## Keep secrets out of HTTP logs
+
+Application redaction does not make HTTP request and response logging safe by default. Review these settings separately:
+
+- Keep `IncludeQueryInRequestPath` set to `false`. Reset tokens and API keys commonly appear in query strings.
+- Leave request and response bodies out of logs.
+- Write a header value only when its name is on an explicit allow-list. Apply the same rule inside `EnrichDiagnosticContext`.
+- If a diagnostic session enables `HttpLogging`, also call `AddHttpLoggingRedaction` and classify `Authorization` and `Cookie` so their values are redacted.
+
+`UseSerilogRequestLogging` writes a completion line without headers or bodies. See [Request logging](/building-a-saas/logging/request-logging) for its configuration.
+
+## Verify that secrets never reach the sink
+
+The [complete runnable sample](logging-redaction.cs) uses a collecting sink as an in-memory test destination. It logs four fake secrets, each protected by a different mechanism:
+
+| Event | Protection | Expected result |
+| --- | --- | --- |
+| `Signup` | `Destructure.ByTransforming<Signup>` | Password is masked; email remains |
+| `ApiCredential` | `ApiCredentialPolicy` | API key is masked; provider remains |
+| Plain `{Password}` argument | `SecretPropertyEnricher` | Property value is masked |
+| Classified reset email | `MaskRedactor` | Parameter is masked |
+
+Copy `logging-redaction.cs` into a directory and run:
+
+```bash
+dotnet run logging-redaction.cs
+```
+
+The program renders every stored event and walks all property values, including values nested in structures, sequences, and dictionaries. It fails if:
+
+1. The fake secret `super-secret-value` appears anywhere.
+2. No `****` mask appears, which means the test cannot prove anything was removed.
+3. `ada@example.com` disappears, which means the transform removed an approved field too.
+
+The last check matters because dropping every field would hide the secret but also destroy useful diagnostic information.
+
+The output includes these masked events and a success message; the sample also prints each event's properties:
+
 ```text
+redaction sample passed with 4 events
 EVENT Signup { Email: "ada@example.com", Password: "****" }
 EVENT Stored credential ApiCredential { Provider: "stripe", ApiKey: "****" }
 EVENT Rejected password "****"
 EVENT Password reset requested for "****"
-redaction sample passed with 4 events
 ```
+
+Use the same idea in application tests: log a known fake secret, inspect everything the test sink received, and fail if the original value appears.
+
+## Limitations and troubleshooting
+
+- **A direct Serilog call was not masked by the compliance redactor.** Direct calls skip `ILogger`; use the Serilog transform, policy, and enricher layers as well.
+- **A nested property was not masked by the enricher.** The sample enricher checks only top-level property names. Give the containing type an explicit safe transform or policy.
+- **A harmless property such as `TokenCount` was masked.** That is the trade-off of broad name matching. Narrow `IsSecretName` only after reviewing the property names your application uses.
+- **A transformed object no longer has named properties in a file-based app.** Set `AppContext.SetSwitch("Serilog.Capturing.IsStructureValueSupported", true);` before the first Serilog call. A normal untrimmed web app leaves this switch unset; a native AOT app should avoid reflection over arbitrary objects.
+- **The classified value is omitted instead of masked.** Check which `AddSerilog` overload the application uses, as described above.
+
+These hooks reduce the chance of an accident; they do not replace careful logging call sites, data classification, tenant isolation, or incident response.
+
+## Implementation checklist
+
+1. Secrets and sensitive request bodies are left out of logging calls by design.
+2. Each logged DTO has an explicit allow-listed shape instead of logging every property.
+3. The name-based enricher is registered as a fallback for plain properties.
+4. Every classified `[LoggerMessage]` parameter has a matching registered redactor.
+5. Direct Serilog calls still pass through the Serilog protections.
+6. Query strings and unapproved headers stay out of HTTP logs.
+7. A test proves a known fake secret is absent, masks are present, and approved fields remain.
 
 ## Related Topics
 

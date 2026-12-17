@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850688283284">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>Redaction</title>
     <meta name="title" content="Redaction">
-    <meta name="description" content="A secret that reaches a sink has already been copied. The console buffer keeps it, the file sink writes it, the collector indexes it, and the search cluster keeps a replica.">
+    <meta name="description" content="Redaction replaces a sensitive value with a mask such as **** before the value is stored. A sink is a destination that stores log events, such as the console, a file, or a log-search service.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/building-a-saas/logging/redaction/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/building-a-saas/logging/redaction/">
     <meta property="og:title" content="Redaction">
-    <meta property="og:description" content="A secret that reaches a sink has already been copied. The console buffer keeps it, the file sink writes it, the collector indexes it, and the search cluster keeps a replica.">
+    <meta property="og:description" content="Redaction replaces a sensitive value with a mask such as **** before the value is stored. A sink is a destination that stores log events, such as the console, a file, or a log-search service.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/building-a-saas/logging/redaction/">
     <meta name="twitter:title" content="Redaction">
-    <meta name="twitter:description" content="A secret that reaches a sink has already been copied. The console buffer keeps it, the file sink writes it, the collector indexes it, and the search cluster keeps a replica.">
+    <meta name="twitter:description" content="Redaction replaces a sensitive value with a mask such as **** before the value is stored. A sink is a destination that stores log events, such as the console, a file, or a log-search service.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850688283284" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850688283284" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850688283284" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850688283284" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -167,17 +167,29 @@
 
                 <!-- Page content  -->
 <h1 id="redaction">Redaction</h1>
-<p>A secret that reaches a sink has already been copied. The console buffer keeps it, the file sink writes it, the collector indexes it, and the search cluster keeps a replica. By then the fix is not deleting the line. It is rotating the credential and writing the incident up.</p>
-<p>This page starts with the values that never belong in a log, maps where each hook runs, and splits the masking between Serilog and Microsoft logging. It ends with a sample that fails if a secret reaches the sink.</p>
-<h2 id="what-never-belongs-in-a-log">What never belongs in a log</h2>
-<p>Decide the list before you choose a mechanism. Every hook later on this page is a way to enforce the list, and none of them is a reason to log the value in the first place.</p>
+<p>Redaction replaces a sensitive value with a mask such as <code translate="no" v-pre>****</code> before the value is stored. A <strong>sink</strong> is a destination that stores log events, such as the console, a file, or a log-search service.</p>
+<p>The safest approach is to leave secrets out of logging calls entirely. Redaction is a safety net for mistakes, not a reason to log a secret. Once a real secret reaches a sink, it may already have been copied to several places. Rotate the credential and follow your incident process; deleting one log line is not enough.</p>
+<p>Here is the result this page works toward. The sample deliberately uses a fake secret so it can prove that the safety net works:</p>
+<div id="redaction-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">logger.LogInformation(
+    &quot;Signup {@Signup}&quot;,
+    new Signup(&quot;ada@example.com&quot;, &quot;super-secret-value&quot;));
+
+internal sealed record Signup(string Email, string Password);</code></pre>
+</doc-codeblock></div>
+<div id="redaction-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">Signup { Email: &quot;ada@example.com&quot;, Password: &quot;****&quot; }</code></pre>
+</doc-codeblock></div>
+<p>The email remains available for the example, but the password does not reach the sink. The steps below show how to apply that pattern in an application and how to test it.</p>
+<h2 id="what-stays-out-of-logs">What stays out of logs</h2>
+<p>Decide which values your application must never store before choosing a redaction mechanism.</p>
 <retype-table copy-text="| Keep out of every sink | Store instead |
 | --- | --- |
 | Passwords, refresh tokens, API keys, connection strings | Tenant id and user id |
 | Card numbers, bank identifiers, government identifiers | Invoice id, endpoint name, status code |
-| `Authorization` and `Cookie` headers | Header values that are on the allow-list |
+| `Authorization` and `Cookie` headers | Only header values on an explicit allow-list |
 | Password-reset URLs | The user id the reset was issued for |
-| Request bodies that contain any of the above | Nothing. Leave the body out. |">
+| Request bodies containing sensitive values | Nothing. Leave the body out. |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
@@ -197,124 +209,88 @@
 </tr>
 <tr>
 <td><code translate="no" v-pre>Authorization</code> and <code translate="no" v-pre>Cookie</code> headers</td>
-<td>Header values that are on the allow-list</td>
+<td>Only header values on an explicit allow-list</td>
 </tr>
 <tr>
 <td>Password-reset URLs</td>
 <td>The user id the reset was issued for</td>
 </tr>
 <tr>
-<td>Request bodies that contain any of the above</td>
+<td>Request bodies containing sensitive values</td>
 <td>Nothing. Leave the body out.</td>
 </tr>
 </tbody>
 </table>
 </div>
 </retype-table>
-<p>Two rules go with that table. An email address is stored only after you classify it and redact it; the Microsoft logging section below shows how. And another tenant&#x27;s row is never logged at all, because redaction hides a value while tenancy decides whether the event should exist.</p>
-<h2 id="what-shows-up-in-a-log">What shows up in a log</h2>
-<p>Most secrets reach a log without anyone typing them. A reset token sits in a query string, a bearer token sits in an <code translate="no" v-pre>Authorization</code> header, and a card number sits in a request body. Each surface has its own rule.</p>
-<p>Request logging already leaves the query string off the path, since reset tokens and API keys turn up there. <code translate="no" v-pre>IncludeQueryInRequestPath</code> stays <code translate="no" v-pre>false</code>, because the path is enough to find the route. The <a href="../request-logging/">request logging</a> page covers the rest of the completion line.</p>
-<p>A diagnostic session may turn on <code translate="no" v-pre>HttpLogging</code>, which does write headers and bodies. When it does, two things have to be true:</p>
-<ol>
-<li><code translate="no" v-pre>AddHttpLoggingRedaction</code> is called, so <code translate="no" v-pre>Authorization</code> and <code translate="no" v-pre>Cookie</code> are classified and their values are redacted.</li>
-<li>A header value is written only when its name is on the allow-list.</li>
-</ol>
-<p>A request body is not on that list at all, so it stays out. The completion line from <code translate="no" v-pre>UseSerilogRequestLogging</code> leaves headers out entirely. The same rule applies inside <code translate="no" v-pre>EnrichDiagnosticContext</code>: add a header only when its name is on that allow-list. A header that is not on the list stays out, even when it looks harmless today.</p>
-<h2 id="where-each-hook-runs">Where each hook runs</h2>
-<p>A Serilog event passes through four stages, and a secret can be caught at any of them. The hooks are not interchangeable. Each one sees a different shape of value, which is why the sample registers all of them.</p>
-<retype-table copy-text="| Stage | Hook | Catches | Misses |
-| --- | --- | --- | --- |
-| The logging call | A `[LoggerMessage]` parameter with a classification, plus `EnableRedaction()` | The parameters you marked | `Log.Information` and every other direct Serilog call |
-| Destructuring | `Destructure.ByTransforming&lt;T&gt;` | Objects of a type named at startup | Scalars, and types you did not name |
-| Destructuring | `IDestructuringPolicy` | Any object the policy decides to match | Scalars |
-| After the event exists | `ILogEventEnricher` | Top-level properties, matched by name | Properties nested inside a structure |">
+<p>Email addresses and other personal data need a data classification and a policy too. The sample keeps <code translate="no" v-pre>ada@example.com</code> in the transformed <code translate="no" v-pre>Signup</code> to prove that redaction preserves approved fields. It separately classifies and masks an email passed to a <code translate="no" v-pre>[LoggerMessage]</code> method.</p>
+<p>Redaction also does not enforce tenant isolation. Never log another tenant&#x27;s row: redaction can hide a value, but tenancy decides whether the event should exist at all.</p>
+<h2 id="choose-the-right-protection">Choose the right protection</h2>
+<p>Different logging calls need different hooks. Use this table to choose the one that matches your situation.</p>
+<retype-table copy-text="| What you are logging | Use | Important limitation |
+| --- | --- | --- |
+| An object whose type you know, such as `Signup` | `Destructure.ByTransforming&lt;T&gt;` | Only applies to the types you name |
+| A plain property such as `{Password}` | A name-based `ILogEventEnricher` | Only sees top-level properties |
+| A parameter on a `[LoggerMessage]` method | A data classification and redactor | Does not run for direct Serilog calls |
+| Objects that need custom matching logic | An `IDestructuringPolicy` | More code; usually an advanced option |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
 <tr>
-<th>Stage</th>
-<th>Hook</th>
-<th>Catches</th>
-<th>Misses</th>
+<th>What you are logging</th>
+<th>Use</th>
+<th>Important limitation</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>The logging call</td>
-<td>A <code translate="no" v-pre>[LoggerMessage]</code> parameter with a classification, plus <code translate="no" v-pre>EnableRedaction()</code></td>
-<td>The parameters you marked</td>
-<td><code translate="no" v-pre>Log.Information</code> and every other direct Serilog call</td>
-</tr>
-<tr>
-<td>Destructuring</td>
+<td>An object whose type you know, such as <code translate="no" v-pre>Signup</code></td>
 <td><code translate="no" v-pre>Destructure.ByTransforming&lt;T&gt;</code></td>
-<td>Objects of a type named at startup</td>
-<td>Scalars, and types you did not name</td>
+<td>Only applies to the types you name</td>
 </tr>
 <tr>
-<td>Destructuring</td>
-<td><code translate="no" v-pre>IDestructuringPolicy</code></td>
-<td>Any object the policy decides to match</td>
-<td>Scalars</td>
+<td>A plain property such as <code translate="no" v-pre>{Password}</code></td>
+<td>A name-based <code translate="no" v-pre>ILogEventEnricher</code></td>
+<td>Only sees top-level properties</td>
 </tr>
 <tr>
-<td>After the event exists</td>
-<td><code translate="no" v-pre>ILogEventEnricher</code></td>
-<td>Top-level properties, matched by name</td>
-<td>Properties nested inside a structure</td>
+<td>A parameter on a <code translate="no" v-pre>[LoggerMessage]</code> method</td>
+<td>A data classification and redactor</td>
+<td>Does not run for direct Serilog calls</td>
+</tr>
+<tr>
+<td>Objects that need custom matching logic</td>
+<td>An <code translate="no" v-pre>IDestructuringPolicy</code></td>
+<td>More code; usually an advanced option</td>
 </tr>
 </tbody>
 </table>
 </div>
 </retype-table>
-<p>The table is ordered by when each hook runs, and the next two sections take it in that order: Serilog first, then Microsoft. The first row is the only one that works before Serilog holds a value. The rest operate on values Serilog has already accepted, which is why they can mask a secret but cannot stop the argument from being passed.</p>
-<h2 id="serilog-redaction">Serilog redaction</h2>
-<p>Destructuring is how Serilog turns an object into named properties, and that is the moment to decide which properties are allowed to exist. Three hooks cover the three shapes a secret usually takes.</p>
-<p>These hooks see every event Serilog builds, including a direct <code translate="no" v-pre>Log.Information</code> call. The compliance redactor in the next section covers the one path that runs earlier, before the event exists.</p>
-<div id="serilog-redaction-code-1" class="codeblock-wrapper"><doc-codeblock>
+<p>Start with explicit transforms for objects and the name-based enricher as a fallback. Add Microsoft logging redaction for classified <code translate="no" v-pre>[LoggerMessage]</code> parameters. Use a custom destructuring policy when a transform cannot express the matching rule.</p>
+<p>No single hook catches every shape. The complete sample registers all four so each one can be verified, but they are not interchangeable.</p>
+<h2 id="1-redact-properties-on-a-known-type">1. Redact properties on a known type</h2>
+<p>When a log template uses <code translate="no" v-pre>{@Signup}</code>, Serilog <strong>destructures</strong> the object: it turns the object&#x27;s properties into structured log properties. See <a href="../structured-logging/">Structured logging</a> for more about the <code translate="no" v-pre>@</code> operator.</p>
+<p>Add a transform where you configure <code translate="no" v-pre>Log.Logger</code>, normally in <code translate="no" v-pre>Program.cs</code>:</p>
+<div id="1-redact-properties-on-a-known-type-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">Log.Logger = new LoggerConfiguration()
-    .Destructure.ByTransforming&lt;Signup&gt;(signup =&gt; new { signup.Email, Password = &quot;****&quot; })
-    .Destructure.With&lt;ApiCredentialPolicy&gt;()
-    .Enrich.With&lt;SecretPropertyEnricher&gt;()
-    .WriteTo.Sink(new CollectingSink(events))
+    .Destructure.ByTransforming&lt;Signup&gt;(signup =&gt; new
+    {
+        signup.Email,
+        Password = &quot;****&quot;
+    })
+    // Add enrichers and sinks here.
     .CreateLogger();</code></pre>
 </doc-codeblock></div>
-<p>The three are ordered by how much the logger knows at configuration time: a type you can name, a type a policy can match, and a bare scalar with no type at all.</p>
-<h3 id="1-transform-a-specific-type">1. Transform a specific type</h3>
-<p><code translate="no" v-pre>Destructure.ByTransforming&lt;Signup&gt;</code> runs when Serilog destructures a <code translate="no" v-pre>Signup</code>. The callback returns the shape to store, so the transform keeps the email and replaces the password with <code translate="no" v-pre>****</code>.</p>
-<p>The type is named when the logger is configured. That makes this the smallest hook to write, and it limits it to types your own code owns and can name in that spot.</p>
-<h3 id="2-destructuring-policy">2. Destructuring policy</h3>
-<p>An <code translate="no" v-pre>IDestructuringPolicy</code> does the same job for a type that is easier to match while the event is being built. <code translate="no" v-pre>ApiCredentialPolicy</code> keeps the provider name and replaces the API key.</p>
-<div id="2-destructuring-policy-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">sealed class ApiCredentialPolicy : IDestructuringPolicy
-{
-    public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, out LogEventPropertyValue result)
-    {
-        if (value is not ApiCredential credential)
-        {
-            result = null!;
-            return false;
-        }
-
-        result = new StructureValue(
-        [
-            new LogEventProperty(nameof(ApiCredential.Provider), propertyValueFactory.CreatePropertyValue(credential.Provider)),
-            new LogEventProperty(nameof(ApiCredential.ApiKey), new ScalarValue(&quot;****&quot;))
-        ],
-        nameof(ApiCredential));
-        return true;
-    }
-}</code></pre>
-</doc-codeblock></div>
-<p>The <code translate="no" v-pre>return false</code> matters here. Serilog consults the policies in order and takes the first one that returns <code translate="no" v-pre>true</code>, so a policy that claims every object quietly switches off the ones registered after it. Only <code translate="no" v-pre>ApiCredential</code> is claimed here. Everything else falls through to the next policy, and finally to reflection.</p>
-<h3 id="3-logevent-enrichment">3. LogEvent enrichment</h3>
-<p>An enricher runs after the event exists, which is what lets it match a property by name. That matters when a secret is a plain argument, with no object around it:</p>
-<div id="3-logevent-enrichment-code-1" class="codeblock-wrapper"><doc-codeblock>
+<p>The anonymous object is an allow-list of fields to store. It keeps <code translate="no" v-pre>Email</code> and replaces <code translate="no" v-pre>Password</code> with <code translate="no" v-pre>****</code>. If someone later adds another property to <code translate="no" v-pre>Signup</code>, that property does not automatically appear in the log.</p>
+<p>Prefer this approach for request objects and DTOs your code owns. It is small, explicit, and easy to review.</p>
+<h2 id="2-add-a-fallback-for-plain-properties">2. Add a fallback for plain properties</h2>
+<p>A transform only sees an object being destructured. It cannot help with a plain argument like this one:</p>
+<div id="2-add-a-fallback-for-plain-properties-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">logger.LogInformation(&quot;Rejected password {Password}&quot;, password);</code></pre>
 </doc-codeblock></div>
-<p>Steps 1 and 2 only ever see objects, so neither one touches that call. <code translate="no" v-pre>SecretPropertyEnricher</code> walks the top-level properties, and when a name contains <code translate="no" v-pre>password</code>, <code translate="no" v-pre>secret</code>, <code translate="no" v-pre>token</code>, or <code translate="no" v-pre>apikey</code>, the value is replaced with <code translate="no" v-pre>****</code>.</p>
-<div id="3-logevent-enrichment-code-2" class="codeblock-wrapper"><doc-codeblock>
+<p>An enricher runs after Serilog creates the event. This enricher checks each top-level property name and replaces values whose names contain <code translate="no" v-pre>password</code>, <code translate="no" v-pre>secret</code>, <code translate="no" v-pre>token</code>, or <code translate="no" v-pre>apikey</code>:</p>
+<div id="2-add-a-fallback-for-plain-properties-code-2" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">sealed class SecretPropertyEnricher : ILogEventEnricher
 {
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
@@ -325,7 +301,8 @@
                 continue;
 
             logEvent.RemovePropertyIfPresent(property.Key);
-            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(property.Key, &quot;****&quot;));
+            logEvent.AddPropertyIfAbsent(
+                propertyFactory.CreateProperty(property.Key, &quot;****&quot;));
         }
     }
 
@@ -336,21 +313,15 @@
         || name.Contains(&quot;apikey&quot;, StringComparison.OrdinalIgnoreCase);
 }</code></pre>
 </doc-codeblock></div>
-<p>The name matching is blunt on purpose. It catches the argument a developer did not stop to think about, and it costs one pass over a handful of properties. The trade-off is that a harmless name such as <code translate="no" v-pre>TokenCount</code> is masked too.</p>
-<h3 id="why-all-three">Why all three</h3>
-<p>No single hook covers all three shapes. <code translate="no" v-pre>ByTransforming</code> needs the type at configuration time, a policy needs an object to match, and the enricher only looks at the top level. With all three registered, a new call site still deserves a review, but the common mistakes are caught before anyone reads the logs.</p>
-<h3 id="turn-on-structure-values">Turn on structure values</h3>
-<p>A file-based app turns reflection-based destructuring off until you set <code translate="no" v-pre>Serilog.Capturing.IsStructureValueSupported</code> to <code translate="no" v-pre>true</code>. The destructuring policies still run with the switch off. What changes is whether the result is stored as a structure, so set the switch, as the sample does, when you want the transformed objects to keep their property names.</p>
-<h2 id="microsoft-logging-redaction">Microsoft logging redaction</h2>
-<p><code translate="no" v-pre>Microsoft.Extensions.Compliance.Redaction</code> works from the other end. You tag the value where it enters the application, and the redactor runs inside the logging call, before Serilog builds the event. What reaches the sink is the mask, not the secret.</p>
-<p>It is a second layer, not a replacement. This path only sees parameters you marked on a <code translate="no" v-pre>[LoggerMessage]</code> method, and the Serilog hooks above see everything else that reaches an event. Register both.</p>
-<h3 id="wire-it-up">Wire it up</h3>
-<ol>
-<li>Mark a <code translate="no" v-pre>[LoggerMessage]</code> parameter with a <code translate="no" v-pre>DataClassificationAttribute</code>.</li>
-<li>Register a redactor for that classification with <code translate="no" v-pre>AddRedaction</code>.</li>
-<li>Call <code translate="no" v-pre>EnableRedaction()</code> so the logging pipeline applies it.</li>
-</ol>
-<div id="wire-it-up-code-1" class="codeblock-wrapper"><doc-codeblock>
+<p>Register it with the other Serilog configuration:</p>
+<div id="2-add-a-fallback-for-plain-properties-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">.Enrich.With&lt;SecretPropertyEnricher&gt;()</code></pre>
+</doc-codeblock></div>
+<p>This is deliberately broad so it catches a property a developer did not stop to consider. That also means it masks harmless names such as <code translate="no" v-pre>TokenCount</code>. It does not inspect properties nested inside a destructured object, which is why the explicit transform is still necessary.</p>
+<h2 id="3-redact-classified-loggermessage-parameters">3. Redact classified LoggerMessage parameters</h2>
+<p><code translate="no" v-pre>Microsoft.Extensions.Compliance.Redaction</code> works before Serilog creates an event. You mark a <code translate="no" v-pre>[LoggerMessage]</code> parameter with a classification, register a redactor for that classification, and enable redaction in the logging pipeline.</p>
+<p>First, define the classification, its attribute, and the logging method:</p>
+<div id="3-redact-classified-loggermessage-parameters-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">static class DataTaxonomy
 {
     public static DataClassification Secret =&gt; new(&quot;Billing&quot;, nameof(Secret));
@@ -363,157 +334,17 @@ sealed class SecretDataAttribute : DataClassificationAttribute
 
 static partial class BillingLog
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = &quot;Password reset requested for {Email}&quot;)]
-    public static partial void ResetRequested(Microsoft.Extensions.Logging.ILogger logger, [SecretData] string email);
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = &quot;Password reset requested for {Email}&quot;)]
+    public static partial void ResetRequested(
+        Microsoft.Extensions.Logging.ILogger logger,
+        [SecretData] string email);
 }</code></pre>
 </doc-codeblock></div>
-<p>The generator hands a marked parameter to the redactor registered for its classification. <code translate="no" v-pre>MaskRedactor</code> writes <code translate="no" v-pre>****</code> and never reads the input, which puts the decision in one place instead of at every call site.</p>
-<h3 id="the-two-addserilog-overloads">The two <code translate="no" v-pre>AddSerilog</code> overloads</h3>
-<p>Two extension methods share the name, and they behave differently here.</p>
-<ul>
-<li><code translate="no" v-pre>builder.Logging.AddSerilog(...)</code> adds Serilog as a provider to the pipeline that is already there. The redaction wrapper survives, so the property stored in the event is the mask, <code translate="no" v-pre>****</code>.</li>
-<li><code translate="no" v-pre>builder.Services.AddSerilog(...)</code> is what the two-stage bootstrap uses. It replaces the provider set, and the classified value is left out of the event instead of being masked.</li>
-</ul>
-<p>Both keep the secret out of the sink, so either one satisfies the security requirement. Only the first one lets a test assert that <code translate="no" v-pre>****</code> is present. The sample calls the logging-builder overload for that reason.</p>
-<h3 id="direct-serilog-calls-skip-the-redactor">Direct Serilog calls skip the redactor</h3>
-<p><code translate="no" v-pre>Log.Information</code> does not go through <code translate="no" v-pre>ILogger</code>, so the compliance redactor never runs for it. The destructuring policy and the name-based enricher from the Serilog section cover those calls. Keep both registered even when every call site uses <code translate="no" v-pre>[LoggerMessage]</code>, because the next <code translate="no" v-pre>Log.Warning</code> in a catch block will not carry a classification.</p>
-<h2 id="a-test-that-fails-when-the-secret-is-stored">A test that fails when the secret is stored</h2>
-<p>The sample uses the literal <code translate="no" v-pre>super-secret-value</code> so the assertion can search for it. Four values are logged, one for each mask:</p>
-<ol>
-<li>A signup, so <code translate="no" v-pre>Destructure.ByTransforming&lt;Signup&gt;</code> masks the password and keeps the email.</li>
-<li>An API credential, so <code translate="no" v-pre>ApiCredentialPolicy</code> masks the key and keeps the provider.</li>
-<li>A scalar password, so <code translate="no" v-pre>SecretPropertyEnricher</code> masks the property.</li>
-<li>A classified email, so the compliance redactor masks the parameter.</li>
-</ol>
-<p>The program then renders every stored event and walks every property, including values nested in structures, sequences, and dictionaries. It throws when:</p>
-<ul>
-<li>The rendered text contains the secret.</li>
-<li>No <code translate="no" v-pre>****</code> is present, which would mean the test cannot tell that anything was removed.</li>
-<li><code translate="no" v-pre>ada@example.com</code> is gone, which would mean the transform dropped a field it was supposed to keep.</li>
-</ul>
-<p>The third check catches a transform that removes too much: it drops the email along with the password, passes the first two checks, and fails this one.</p>
-<p>Save the sample as <code translate="no" v-pre>logging-redaction.cs</code> and run <code translate="no" v-pre>dotnet run logging-redaction.cs</code>.</p>
-<div id="a-test-that-fails-when-the-secret-is-stored-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Worker
-#:package Microsoft.Extensions.Hosting@10.0.16
-#:package Serilog.Extensions.Hosting@11.0.1
-#:package Microsoft.Extensions.Compliance.Redaction@11.1.0
-#:package Microsoft.Extensions.Telemetry@11.1.0
-#:package System.Text.Json@11.0.1
-
-using System.Text;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Compliance.Classification;
-using Microsoft.Extensions.Compliance.Redaction;
-using Microsoft.Extensions.Logging;
-using Serilog;
-using Serilog.Core;
-using Serilog.Events;
-
-// Proves a known secret never reaches the sink.
-// Save as logging-redaction.cs and run: dotnet run logging-redaction.cs
-
-AppContext.SetSwitch(&quot;Serilog.Capturing.IsStructureValueSupported&quot;, true);
-
-const string Secret = &quot;super-secret-value&quot;;
-var events = new List&lt;LogEvent&gt;();
-
-Log.Logger = new LoggerConfiguration()
-    .Destructure.ByTransforming&lt;Signup&gt;(signup =&gt; new { signup.Email, Password = &quot;****&quot; })
-    .Destructure.With&lt;ApiCredentialPolicy&gt;()
-    .Enrich.With&lt;SecretPropertyEnricher&gt;()
-    .WriteTo.Sink(new CollectingSink(events))
-    .CreateLogger();
-
-var builder = Host.CreateApplicationBuilder(args);
-builder.Logging.ClearProviders();
-builder.Services.AddRedaction(redaction =&gt;
-    redaction.SetRedactor&lt;MaskRedactor&gt;(DataTaxonomy.Secret));
-builder.Logging.EnableRedaction();
-builder.Logging.AddSerilog(Log.Logger, dispose: false);
-
-using var host = builder.Build();
-var logger = host.Services.GetRequiredService&lt;ILoggerFactory&gt;().CreateLogger(&quot;Billing.Accounts&quot;);
-
-logger.LogInformation(&quot;Signup {@Signup}&quot;, new Signup(&quot;ada@example.com&quot;, Secret));
-logger.LogInformation(&quot;Stored credential {@Credential}&quot;, new ApiCredential(&quot;stripe&quot;, Secret));
-logger.LogInformation(&quot;Rejected password {Password}&quot;, Secret);
-BillingLog.ResetRequested(logger, Secret);
-
-await Log.CloseAndFlushAsync();
-
-var captured = new StringBuilder();
-foreach (var logEvent in events)
-{
-    using var writer = new StringWriter();
-    logEvent.RenderMessage(writer);
-    captured.Append(writer);
-    foreach (var property in logEvent.Properties.Values)
-        Walk(property, captured);
-}
-
-var text = captured.ToString();
-if (text.Contains(Secret, StringComparison.Ordinal))
-    throw new InvalidOperationException(&quot;The secret reached the sink.&quot;);
-
-if (!text.Contains(&quot;****&quot;, StringComparison.Ordinal))
-    throw new InvalidOperationException(&quot;Redaction left no mask, so the test cannot see that a value was removed.&quot;);
-
-if (!text.Contains(&quot;ada@example.com&quot;, StringComparison.Ordinal))
-    throw new InvalidOperationException(&quot;A non-secret field was removed.&quot;);
-
-Console.WriteLine($&quot;redaction sample passed with {events.Count} events&quot;);
-foreach (var logEvent in events)
-{
-    using var writer = new StringWriter();
-    logEvent.RenderMessage(writer);
-    Console.WriteLine(&quot;EVENT &quot; + writer);
-    foreach (var property in logEvent.Properties)
-        Console.WriteLine($&quot;  {property.Key} = {property.Value}&quot;);
-}
-
-static void Walk(LogEventPropertyValue value, StringBuilder captured)
-{
-    switch (value)
-    {
-        case ScalarValue scalar:
-            captured.Append(scalar.Value);
-            break;
-        case SequenceValue sequence:
-            foreach (var element in sequence.Elements)
-                Walk(element, captured);
-            break;
-        case StructureValue structure:
-            foreach (var property in structure.Properties)
-                Walk(property.Value, captured);
-            break;
-        case DictionaryValue dictionary:
-            foreach (var element in dictionary.Elements)
-                Walk(element.Value, captured);
-            break;
-    }
-}
-
-internal sealed record Signup(string Email, string Password);
-internal sealed record ApiCredential(string Provider, string ApiKey);
-
-static class DataTaxonomy
-{
-    public static DataClassification Secret =&gt; new(&quot;Billing&quot;, nameof(Secret));
-}
-
-sealed class SecretDataAttribute : DataClassificationAttribute
-{
-    public SecretDataAttribute() : base(DataTaxonomy.Secret) { }
-}
-
-static partial class BillingLog
-{
-    [LoggerMessage(Level = LogLevel.Information, Message = &quot;Password reset requested for {Email}&quot;)]
-    public static partial void ResetRequested(Microsoft.Extensions.Logging.ILogger logger, [SecretData] string email);
-}
-
-sealed class MaskRedactor : Redactor
+<p>Next, define the redactor. This one always returns <code translate="no" v-pre>****</code> and never reads the original value:</p>
+<div id="3-redact-classified-loggermessage-parameters-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">sealed class MaskRedactor : Redactor
 {
     private const string Mask = &quot;****&quot;;
 
@@ -524,11 +355,36 @@ sealed class MaskRedactor : Redactor
         Mask.AsSpan().CopyTo(destination);
         return Mask.Length;
     }
-}
-
-sealed class ApiCredentialPolicy : IDestructuringPolicy
+}</code></pre>
+</doc-codeblock></div>
+<p>Finally, register the redactor and enable the pipeline before building the host:</p>
+<div id="3-redact-classified-loggermessage-parameters-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddRedaction(redaction =&gt;
+    redaction.SetRedactor&lt;MaskRedactor&gt;(DataTaxonomy.Secret));
+builder.Logging.EnableRedaction();
+builder.Logging.AddSerilog(Log.Logger, dispose: false);</code></pre>
+</doc-codeblock></div>
+<p>A call to <code translate="no" v-pre>BillingLog.ResetRequested(logger, email)</code> now stores the mask:</p>
+<div id="3-redact-classified-loggermessage-parameters-code-4" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">Password reset requested for &quot;****&quot;</code></pre>
+</doc-codeblock></div>
+<h3 id="use-the-logging-builder-addserilog-overload-here">Use the logging-builder AddSerilog overload here</h3>
+<p>Two <code translate="no" v-pre>AddSerilog</code> extension methods behave differently in this setup:</p>
+<ul>
+<li><code translate="no" v-pre>builder.Logging.AddSerilog(...)</code> adds Serilog to the existing Microsoft logging pipeline. The redaction wrapper remains in place, so the event contains <code translate="no" v-pre>****</code>.</li>
+<li><code translate="no" v-pre>builder.Services.AddSerilog(...)</code>, used by the two-stage bootstrap samples, replaces the provider set. The classified value is omitted from the event rather than masked.</li>
+</ul>
+<p>Both keep the secret out of the sink. The sample uses <code translate="no" v-pre>builder.Logging.AddSerilog(...)</code> so its test can also prove that the mask is present.</p>
+<p>This redactor only handles parameters marked on <code translate="no" v-pre>[LoggerMessage]</code> methods. A direct call such as <code translate="no" v-pre>Log.Warning(...)</code> does not pass through <code translate="no" v-pre>ILogger</code>, so it skips this redactor. Keep the Serilog protections registered for those calls.</p>
+<h2 id="4-advanced-add-a-custom-destructuring-policy">4. Advanced: add a custom destructuring policy</h2>
+<p>An <code translate="no" v-pre>IDestructuringPolicy</code> is useful when custom code must decide whether to handle an object. This example keeps an API credential&#x27;s provider and masks its key:</p>
+<div id="4-advanced-add-a-custom-destructuring-policy-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">sealed class ApiCredentialPolicy : IDestructuringPolicy
 {
-    public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, out LogEventPropertyValue result)
+    public bool TryDestructure(
+        object value,
+        ILogEventPropertyValueFactory propertyValueFactory,
+        out LogEventPropertyValue result)
     {
         if (value is not ApiCredential credential)
         {
@@ -538,47 +394,108 @@ sealed class ApiCredentialPolicy : IDestructuringPolicy
 
         result = new StructureValue(
         [
-            new LogEventProperty(nameof(ApiCredential.Provider), propertyValueFactory.CreatePropertyValue(credential.Provider)),
+            new LogEventProperty(
+                nameof(ApiCredential.Provider),
+                propertyValueFactory.CreatePropertyValue(credential.Provider)),
             new LogEventProperty(nameof(ApiCredential.ApiKey), new ScalarValue(&quot;****&quot;))
         ],
         nameof(ApiCredential));
         return true;
     }
-}
-
-sealed class SecretPropertyEnricher : ILogEventEnricher
-{
-    public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
-    {
-        foreach (var property in logEvent.Properties.ToArray())
-        {
-            if (!IsSecretName(property.Key))
-                continue;
-
-            logEvent.RemovePropertyIfPresent(property.Key);
-            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(property.Key, &quot;****&quot;));
-        }
-    }
-
-    private static bool IsSecretName(string name) =&gt;
-        name.Contains(&quot;password&quot;, StringComparison.OrdinalIgnoreCase)
-        || name.Contains(&quot;secret&quot;, StringComparison.OrdinalIgnoreCase)
-        || name.Contains(&quot;token&quot;, StringComparison.OrdinalIgnoreCase)
-        || name.Contains(&quot;apikey&quot;, StringComparison.OrdinalIgnoreCase);
-}
-
-sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
-{
-    public void Emit(LogEvent logEvent) =&gt; events.Add(logEvent);
 }</code></pre>
 </doc-codeblock></div>
-<div id="a-test-that-fails-when-the-secret-is-stored-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-none"><code v-pre class="language-none">EVENT Signup { Email: &quot;ada@example.com&quot;, Password: &quot;****&quot; }
+<p>Register it with <code translate="no" v-pre>.Destructure.With&lt;ApiCredentialPolicy&gt;()</code>.</p>
+<p>The <code translate="no" v-pre>return false</code> is essential. Serilog uses the first policy that returns <code translate="no" v-pre>true</code>. A policy that claims every object prevents later policies from running. This policy claims only <code translate="no" v-pre>ApiCredential</code>; other values continue through the remaining policies and normal destructuring.</p>
+<h2 id="keep-secrets-out-of-http-logs">Keep secrets out of HTTP logs</h2>
+<p>Application redaction does not make HTTP request and response logging safe by default. Review these settings separately:</p>
+<ul>
+<li>Keep <code translate="no" v-pre>IncludeQueryInRequestPath</code> set to <code translate="no" v-pre>false</code>. Reset tokens and API keys commonly appear in query strings.</li>
+<li>Leave request and response bodies out of logs.</li>
+<li>Write a header value only when its name is on an explicit allow-list. Apply the same rule inside <code translate="no" v-pre>EnrichDiagnosticContext</code>.</li>
+<li>If a diagnostic session enables <code translate="no" v-pre>HttpLogging</code>, also call <code translate="no" v-pre>AddHttpLoggingRedaction</code> and classify <code translate="no" v-pre>Authorization</code> and <code translate="no" v-pre>Cookie</code> so their values are redacted.</li>
+</ul>
+<p><code translate="no" v-pre>UseSerilogRequestLogging</code> writes a completion line without headers or bodies. See <a href="../request-logging/">Request logging</a> for its configuration.</p>
+<h2 id="verify-that-secrets-never-reach-the-sink">Verify that secrets never reach the sink</h2>
+<p>The <a href="../logging-redaction.cs">complete runnable sample</a> uses a collecting sink as an in-memory test destination. It logs four fake secrets, each protected by a different mechanism:</p>
+<retype-table copy-text="| Event | Protection | Expected result |
+| --- | --- | --- |
+| `Signup` | `Destructure.ByTransforming&lt;Signup&gt;` | Password is masked; email remains |
+| `ApiCredential` | `ApiCredentialPolicy` | API key is masked; provider remains |
+| Plain `{Password}` argument | `SecretPropertyEnricher` | Property value is masked |
+| Classified reset email | `MaskRedactor` | Parameter is masked |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Event</th>
+<th>Protection</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>Signup</code></td>
+<td><code translate="no" v-pre>Destructure.ByTransforming&lt;Signup&gt;</code></td>
+<td>Password is masked; email remains</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>ApiCredential</code></td>
+<td><code translate="no" v-pre>ApiCredentialPolicy</code></td>
+<td>API key is masked; provider remains</td>
+</tr>
+<tr>
+<td>Plain <code translate="no" v-pre>{Password}</code> argument</td>
+<td><code translate="no" v-pre>SecretPropertyEnricher</code></td>
+<td>Property value is masked</td>
+</tr>
+<tr>
+<td>Classified reset email</td>
+<td><code translate="no" v-pre>MaskRedactor</code></td>
+<td>Parameter is masked</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Copy <code translate="no" v-pre>logging-redaction.cs</code> into a directory and run:</p>
+<div id="verify-that-secrets-never-reach-the-sink-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet run logging-redaction.cs</code></pre>
+</doc-codeblock></div>
+<p>The program renders every stored event and walks all property values, including values nested in structures, sequences, and dictionaries. It fails if:</p>
+<ol>
+<li>The fake secret <code translate="no" v-pre>super-secret-value</code> appears anywhere.</li>
+<li>No <code translate="no" v-pre>****</code> mask appears, which means the test cannot prove anything was removed.</li>
+<li><code translate="no" v-pre>ada@example.com</code> disappears, which means the transform removed an approved field too.</li>
+</ol>
+<p>The last check matters because dropping every field would hide the secret but also destroy useful diagnostic information.</p>
+<p>The output includes these masked events and a success message; the sample also prints each event&#x27;s properties:</p>
+<div id="verify-that-secrets-never-reach-the-sink-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">redaction sample passed with 4 events
+EVENT Signup { Email: &quot;ada@example.com&quot;, Password: &quot;****&quot; }
 EVENT Stored credential ApiCredential { Provider: &quot;stripe&quot;, ApiKey: &quot;****&quot; }
 EVENT Rejected password &quot;****&quot;
-EVENT Password reset requested for &quot;****&quot;
-redaction sample passed with 4 events</code></pre>
+EVENT Password reset requested for &quot;****&quot;</code></pre>
 </doc-codeblock></div>
+<p>Use the same idea in application tests: log a known fake secret, inspect everything the test sink received, and fail if the original value appears.</p>
+<h2 id="limitations-and-troubleshooting">Limitations and troubleshooting</h2>
+<ul>
+<li><strong>A direct Serilog call was not masked by the compliance redactor.</strong> Direct calls skip <code translate="no" v-pre>ILogger</code>; use the Serilog transform, policy, and enricher layers as well.</li>
+<li><strong>A nested property was not masked by the enricher.</strong> The sample enricher checks only top-level property names. Give the containing type an explicit safe transform or policy.</li>
+<li><strong>A harmless property such as <code translate="no" v-pre>TokenCount</code> was masked.</strong> That is the trade-off of broad name matching. Narrow <code translate="no" v-pre>IsSecretName</code> only after reviewing the property names your application uses.</li>
+<li><strong>A transformed object no longer has named properties in a file-based app.</strong> Set <code translate="no" v-pre>AppContext.SetSwitch(&quot;Serilog.Capturing.IsStructureValueSupported&quot;, true);</code> before the first Serilog call. A normal untrimmed web app leaves this switch unset; a native AOT app should avoid reflection over arbitrary objects.</li>
+<li><strong>The classified value is omitted instead of masked.</strong> Check which <code translate="no" v-pre>AddSerilog</code> overload the application uses, as described above.</li>
+</ul>
+<p>These hooks reduce the chance of an accident; they do not replace careful logging call sites, data classification, tenant isolation, or incident response.</p>
+<h2 id="implementation-checklist">Implementation checklist</h2>
+<ol>
+<li>Secrets and sensitive request bodies are left out of logging calls by design.</li>
+<li>Each logged DTO has an explicit allow-listed shape instead of logging every property.</li>
+<li>The name-based enricher is registered as a fallback for plain properties.</li>
+<li>Every classified <code translate="no" v-pre>[LoggerMessage]</code> parameter has a matching registered redactor.</li>
+<li>Direct Serilog calls still pass through the Serilog protections.</li>
+<li>Query strings and unapproved headers stay out of HTTP logs.</li>
+<li>A test proves a known fake secret is absent, masks are present, and approved fields remain.</li>
+</ol>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../../../csharp/security/sensitive-data-in-logs/">Sensitive data in logs</a></li>
