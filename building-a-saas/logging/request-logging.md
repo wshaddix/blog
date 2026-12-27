@@ -20,12 +20,14 @@ If the application uses [SerilogTracing](/building-a-saas/logging/tracing), the 
 The equivalent settings live on `HttpRequestInActivityInstrumentationOptions`:
 
 - Set `MessageTemplate` to `"HTTP {RequestMethod} {RequestPath} responded {StatusCode}"` to keep the same line as the `UseSerilogRequestLogging` sample. The duration is printed by the formatter with `Milliseconds(Elapsed())` rather than through the template.
-- Use `PostSamplingFilter = context => !context.Request.Path.StartsWithSegments("/health")` to drop health probes. The request span never starts, so it writes no line.
-- Use `GetRequestProperties` or `GetResponseProperties` when the property needs the request or response at that moment. Set tags on `Activity.Current` from middleware for values such as `TenantId` and `UserId`; tags stay on the span after the middleware's `LogContext` scope ends.
+- Use `PostSamplingFilter = context => !context.Request.Path.StartsWithSegments("/health")` to drop health probes. The request span never starts, so it writes no line. The same filter is where the favicon and static files stay out.
+- Use `GetRequestProperties` or `GetResponseProperties` when the property needs the request or response at that moment. Set tags on `Activity.Current` from middleware for values such as `TenantId` and `UserId`; tags stay on the span after the middleware's `LogContext` scope ends. `GetRequestProperties` runs before authentication and forwarded headers. Put `UserId` and the client IP in `GetResponseProperties`, and copy `RequestMethod` and `RequestPath` yourself because a custom callback replaces those defaults. Until forwarded headers have accepted `X-Forwarded-For`, the socket address is the client IP.
+- Set `InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)` on the listener when the logger override for `Microsoft` is Warning. Without it the listener returns `None` before sampling, and ASP.NET logs an activity whose message is only the HTTP method. See [The line that says only POST](/building-a-saas/logging/tracing#the-line-that-says-only-post).
 - A response of 500 or higher is an Error span. A 4xx response or a slow 200 is not automatically Warning. If that grading is a requirement, keep `UseSerilogRequestLogging` for the completion line or emit an explicit Warning when the policy says so.
 
 ```csharp
 using var listener = new ActivityListenerConfiguration()
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";

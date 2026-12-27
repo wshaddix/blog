@@ -53,6 +53,9 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 using var listener = new ActivityListenerConfiguration()
+    // The Microsoft override is Warning. An Information initial level makes the
+    // listener return None, and ASP.NET then logs an activity named only "POST".
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";

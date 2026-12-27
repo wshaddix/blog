@@ -9,7 +9,7 @@ Development reads a text console. Production writes one JSON object per line, ke
 
 ## Console
 
-`WriteTo.Console()` with the default template is readable in a terminal. `CompactJsonFormatter` writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from `BILLING_ENV=Production`. Output themes apply to the text formatter only. With [SerilogTracing](/building-a-saas/logging/tracing), `Formatters.CreateConsoleTextFormatter()` from SerilogTracing.Expressions prints spans as a tree with durations; a plain template still receives the span events and their `TraceId`, `SpanId`, and `SpanStartTimestamp` properties.
+`WriteTo.Console()` with the default template is readable in a terminal. `CompactJsonFormatter` writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from `BILLING_ENV=Production`. Output themes apply to the text formatter only. With [SerilogTracing](/building-a-saas/logging/tracing), `Formatters.CreateConsoleTextFormatter()` from SerilogTracing.Expressions prints spans as a tree with durations. That formatter omits `SourceContext`, so a line from `Billing.Invoices` loses the class name. The [formatting section](/building-a-saas/logging/tracing#formatting) shows a template that keeps the last segment of `SourceContext` on lines that are not spans. A plain template still receives the span events and their `TraceId`, `SpanId`, and `SpanStartTimestamp` properties.
 
 ## Formatters and forged lines
 

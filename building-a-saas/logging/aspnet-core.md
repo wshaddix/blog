@@ -58,6 +58,8 @@ builder.Services.AddSerilog((services, configuration) => configuration
 
 A SerilogTracing `InitialLevel.Override("Source.Name", LogEventLevel.Debug)` on the listener's `ActivityListenerConfiguration` is the other control: it sets the level assigned to activities from that source when they start. The logger still performs its normal level check, so assigning `Debug` suppresses the source when the logger minimum is Information, and an override alone does not turn Debug output on. Use it for third-party sources such as `Npgsql`; use the logger minimum-level override when you also want ordinary log events from the same prefix.
 
+When the logger override for `Microsoft` is Warning, also set `InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)` on the listener. The listener calls `IsEnabled` with that initial level before it samples. The default initial level is Information, `IsEnabled(Information)` is false, and the listener returns `ActivitySamplingResult.None`. ASP.NET then creates an activity whose display name is only the HTTP method, and that activity can be logged as `POST` with no path. The request span is a separate event. An initial level of Information or Debug fails the same check. The [tracing page](/building-a-saas/logging/tracing#the-line-that-says-only-post) shows the override, the sampling result to use for sources you are not recording, and the filter that drops a method-only span if one is still recorded.
+
 ## Enrichers
 
 `FromLogContext` is what makes a property pushed during a request appear on later lines. Without it, `LogContext.PushProperty` and `ILogger.BeginScope` do nothing visible. The other enrichers are stable facts about the process:

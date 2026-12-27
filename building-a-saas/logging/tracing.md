@@ -67,7 +67,7 @@ Three details matter:
 
 - `TraceToSharedLogger()` resolves `Log.Logger` each time an activity completes. It keeps working after `AddSerilog` replaces the bootstrap logger with the final pipeline. `TraceTo(logger)` binds to one specific logger instance instead. Do not pass a snapshot of `Log.Logger` unless you mean it.
 - The listener stays alive until it is disposed. Declare it once at the top of the application, outside the host lifecycle, or dispose it after the host stops. Disposing it stops tracing and detaches from the diagnostic listeners.
-- `Formatters.CreateConsoleTextFormatter()` comes from SerilogTracing.Expressions. It prints a tree and the span duration. A plain text template can show `TraceId`/`SpanId` too; an `ExpressionTemplate` uses `@tr` and `@sp`.
+- `Formatters.CreateConsoleTextFormatter()` comes from SerilogTracing.Expressions. It prints a tree and the span duration, and it omits `SourceContext`. The [formatting section](#formatting) keeps the class name on lines that are not spans. A plain text template can show `TraceId`/`SpanId` too; an `ExpressionTemplate` uses `@tr` and `@sp`.
 
 ## A runnable tracing sample
 
@@ -184,13 +184,54 @@ The options that matter:
 
 - `MessageTemplate` changes the span name. `{StatusCode}` is added when the response finishes, so it can appear in the template.
 - `IncomingTraceParent` controls the incoming `traceparent` header. `Accept` is the default: continue the caller's trace and span ids but ignore their sampling decision. `Ignore` starts a new trace, which is the right choice for public endpoints. `Trust` respects the caller's sampling decision too, for internal services.
-- `PostSamplingFilter` suppresses an entire request span before it starts. Use it for health probes and internal loopback calls.
-- `GetRequestProperties`, `GetResponseProperties`, and `IsErrorResponse` replace the defaults. If you supply your own request or response callback, keep the properties from the default (`RequestMethod`, `RequestPath`, `StatusCode`) yourself.
+- `PostSamplingFilter` suppresses an entire request span before it starts. Use it for health probes, the favicon, static files, and internal loopback calls. A span per stylesheet buries the request you are reading.
+- `GetRequestProperties`, `GetResponseProperties`, and `IsErrorResponse` replace the defaults. If you supply your own request or response callback, keep the properties from the default (`RequestMethod`, `RequestPath`, `StatusCode`) yourself. `GetRequestProperties` runs when the span starts, before authentication and forwarded headers. Put `UserId` and the client IP in `GetResponseProperties`. Until forwarded headers have accepted `X-Forwarded-For`, the socket address is the client IP.
 - A response of 500 or higher marks the span as Error. A 4xx response does not become a Warning automatically; log a separate Warning if your API policy needs that grading.
 
 Tenant and user values set with `LogContext.PushProperty` are popped when middleware returns, before the request span is written. Set them as tags on `Activity.Current` as well. The tag stays on the request span after the scope ends. Application log lines inside the request still get the `LogContext` properties.
 
-Save the sample as `tracing-aspnet.cs` and run `dotnet run tracing-aspnet.cs`. It sends a request with a fixed `traceparent`, checks that the server span continues that trace and uses the caller's span as its parent, checks that a manual child span joins the same trace, checks that `/health` produces no request span, and checks that a 500 response is an Error span.
+## The line that says only POST
+
+`MinimumLevel.Override("Microsoft", LogEventLevel.Warning)` keeps the framework quiet. It also changes how the listener samples `Microsoft.AspNetCore`.
+
+Before your sampling delegate runs, the listener asks the logger whether the activity's initial level is enabled. The default initial level is Information. Under that override, `IsEnabled(Information)` is false for `Microsoft.AspNetCore`, so the listener returns `ActivitySamplingResult.None` and `CreateActivity` returns null.
+
+ASP.NET still times the request. When `CreateActivity` returns null it builds `new Activity()` on the empty default source. The display name of that activity is the HTTP method alone (`POST`, `GET`) until a route is matched. Serilog can write it as a span whose message is `POST`, with no path and an empty source. The request span from `SerilogTracing.Instrumentation.AspNetCore` is a different event, so a check that only counts that source still passes.
+
+Set the listener's initial level for that source to the level the logger already allows:
+
+```csharp
+using var listener = new ActivityListenerConfiguration()
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .Instrument.AspNetCoreRequests()
+    .TraceToSharedLogger();
+```
+
+`IsEnabled(Warning)` is then true, the hosting activity is created on `Microsoft.AspNetCore`, and the ASP.NET instrumentor replaces it with the request span. An initial level of Information or Debug fails the same check wherever the logger override is Warning. `InitialLevel.IgnoreChanges()` caches the level decision for the life of the listener, which is the wrong fix when `AddSerilog` replaces a reloadable bootstrap logger.
+
+A custom `Sample.Using` has the same trap. Returning `ActivitySamplingResult.None` for `Microsoft.AspNetCore` makes `CreateActivity` return null again. Return `ActivitySamplingResult.PropagationData` for every source you are not recording. The hosting activity stays on `Microsoft.AspNetCore`, unrecorded, and Serilog does not write it. Pass `ignoreParent: true` when a recorded request must not pull in `HttpClient` or Npgsql activities you have left off. The combined sample records those activities on purpose and keeps the default sampler.
+
+If a method-only span is still recorded, drop it. The request span carries `RequestPath` and the source `SerilogTracing.Instrumentation.AspNetCore`. A span from `Npgsql` or `System.Net.Http` has neither an empty source nor a message that is only the HTTP method, so this filter leaves those spans in place:
+
+```csharp
+loggerConfiguration.Filter.ByExcluding(logEvent =>
+{
+    if (!logEvent.Properties.ContainsKey("SpanStartTimestamp") ||
+        logEvent.Properties.ContainsKey("RequestPath"))
+        return false;
+
+    if (!logEvent.Properties.TryGetValue("SourceContext", out var source))
+    {
+        return logEvent.MessageTemplate.Text is "GET" or "POST" or "PUT" or "PATCH"
+            or "DELETE" or "HEAD" or "OPTIONS";
+    }
+
+    return source is ScalarValue { Value: string name }
+        && (name.Length == 0 || name == "Microsoft.AspNetCore");
+});
+```
+
+Save the sample as `tracing-aspnet.cs` and run `dotnet run tracing-aspnet.cs`. It sends a request with a fixed `traceparent`, checks that the server span continues that trace and uses the caller's span as its parent, checks that a manual child span joins the same trace, checks that `/health` produces no request span, checks that a 500 response is an Error span, and checks that no span is logged as only the HTTP method.
 
 ```csharp
 #:sdk Microsoft.NET.Sdk.Web
@@ -212,7 +253,8 @@ using Serilog.Templates.Themes;
 using SerilogTracing;
 using SerilogTracing.Expressions;
 
-// ASP.NET Core request spans, IncomingTraceParent, a custom child span, and health filtering.
+// ASP.NET Core request spans, IncomingTraceParent, a custom child span, health filtering,
+// and a check that no span is logged as only the HTTP method.
 // Save as tracing-aspnet.cs and run: dotnet run tracing-aspnet.cs
 
 var events = new List<LogEvent>();
@@ -228,6 +270,9 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 using var listener = new ActivityListenerConfiguration()
+    // The Microsoft override is Warning. An Information initial level makes the
+    // listener return None, and ASP.NET then logs an activity named only "GET".
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";
@@ -328,6 +373,10 @@ if (serverSpans.Any(span => Scalar(span, "RequestPath") == "/health"))
 var boomSpan = serverSpans.Single(span => Scalar(span, "RequestPath") == "/boom");
 if (boomSpan.Level != LogEventLevel.Error || Scalar(boomSpan, "StatusCode") != "500")
     throw new InvalidOperationException("The failed request was not recorded as an error span.");
+
+if (events.Any(logEvent => IsSpan(logEvent) && logEvent.MessageTemplate.Text is "GET" or "POST" or "PUT"
+        or "PATCH" or "DELETE" or "HEAD" or "OPTIONS"))
+    throw new InvalidOperationException("A hosting activity was logged with only the HTTP method.");
 
 Console.WriteLine($"aspnet tracing sample passed with {serverSpans.Length} request spans");
 
@@ -685,12 +734,16 @@ A background job has no ambient request. Carry the trace id and parent span id o
 
 ## Formatting
 
-For console output, `Formatters.CreateConsoleTextFormatter()` gives spans a tree and a duration. For a custom template, use `SerilogTracing.Expressions` with `TracingNameResolver`. It adds `IsSpan()`, `IsRootSpan()`, `Elapsed()`, `Milliseconds()`, `Microseconds()`, and `Nanoseconds()` to Serilog expressions:
+For console output, `Formatters.CreateConsoleTextFormatter()` gives spans a tree and a duration. It does not print `SourceContext`, so a line from `Billing.Invoices` loses the class name. For a custom template, use `SerilogTracing.Expressions` with `TracingNameResolver`. It adds `IsSpan()`, `IsRootSpan()`, `Elapsed()`, `Milliseconds()`, `Microseconds()`, and `Nanoseconds()` to Serilog expressions. Keep the last segment of `SourceContext` on lines that are not spans. The glyphs match the stock formatter: `└─` for the root span, `├` for a child span, `│` for a log inside a span, and `┆` for a log outside one.
 
 ```csharp
+const string shortSource =
+    "Coalesce(Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1), SourceContext)";
+
 var formatter = new ExpressionTemplate(
-    "[{@t:HH:mm:ss} {@l:u3}] trace={@tr} span={@sp} " +
-    "{#if IsRootSpan()}└─ {#else if IsSpan()}├─ {#else if @sp is not null}│ {#else}◇ {#end}" +
+    "[{@t:HH:mm:ss} {@l:u3}] " +
+    "{#if IsRootSpan()}└─ {#else if IsSpan()}├ {#else if @sp is not null}│ {#else}┆ {#end}" +
+    "{#if not IsSpan() and " + shortSource + " is not null}{" + shortSource + "} {#end}" +
     "{@m}{#if IsSpan()} ({Milliseconds(Elapsed()):0.###} ms){#end}\n{@x}",
     theme: TemplateTheme.Code,
     nameResolver: new TracingNameResolver());
@@ -705,13 +758,15 @@ The sinks on the [Sinks](/building-a-saas/logging/sinks) page accept spans witho
 Levels and sampling answer different questions:
 
 - `MinimumLevel.Override("Some.Source", LogEventLevel.Warning)` drops spans from that activity source. A broad `Microsoft` or `System` override also drops the spans under those prefixes, including `System.Net.Http` and EF Core's own logs. Add a more specific override for the span source when you want the span but not the framework's ordinary log lines.
+- `InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)` is required when the logger override for `Microsoft` is Warning. The listener calls `IsEnabled` with the initial level before sampling. The default initial level is Information, that check fails, and the listener returns `None`. ASP.NET then builds an activity named only with the HTTP method. An initial level of Information or Debug fails the same check. See [The line that says only POST](#the-line-that-says-only-post).
 - `InitialLevel.Override("Npgsql", LogEventLevel.Debug)` sets the level assigned to a source's activities when they start; the logger's minimum level is still checked. With the default Information minimum, `Debug` lowers the source out of the pipeline, while `Warning` raises its spans to Warning. `InitialLevel.IgnoreChanges()` caches the level decision for the listener's lifetime as a performance optimisation; leave it off when the logger levels can be reloaded at runtime.
-- `Sample.AllTraces()` is the default. `Sample.OneTraceIn(1000)` records one root trace in a thousand. `Sample.Using(...)` plugs in a custom policy. `PostSamplingFilter` on the ASP.NET Core instrumentor suppresses specific requests before sampling. `IncomingTraceParent` decides whether a caller's sampling decision is trusted.
+- `Sample.AllTraces()` is the default. `Sample.OneTraceIn(1000)` records one root trace in a thousand. `Sample.Using(...)` plugs in a custom policy. Returning `None` for `Microsoft.AspNetCore` causes the method-only activity above; return `PropagationData` for sources you are not recording, and pass `ignoreParent: true` when a recorded request must not pull those sources in. `PostSamplingFilter` on the ASP.NET Core instrumentor suppresses specific requests before sampling. `IncomingTraceParent` decides whether a caller's sampling decision is trusted.
 - Sampling affects spans only. Log events written during an unsampled trace are still recorded and still carry the trace and span ids; the matching spans are simply absent. Trace sampling and log leveling are separate controls.
 
 ```csharp
 using var listener = new ActivityListenerConfiguration()
     .Sample.OneTraceIn(1000)
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .InitialLevel.Override("Npgsql", LogEventLevel.Debug)
     .Instrument.AspNetCoreRequests(options =>
         options.IncomingTraceParent = IncomingTraceParent.Trust)
@@ -722,7 +777,7 @@ Use `ActivityEvents.AsLogEvents()` on the listener configuration if you also wan
 
 ## Testing spans
 
-The collecting sink used throughout this section is enough to test tracing. Spans are the events whose `Properties` contain `SpanStartTimestamp`. The trace and span ids are the event's `TraceId` and `SpanId`; the parent id is `Properties["ParentSpanId"]`. `tracing-basics.cs` proves the parent chain for a manual span, a custom `ActivitySource` span, and a nested logger span. `tracing-aspnet.cs` proves `IncomingTraceParent`, the health filter, error status, and tenant tags. Use the same checks in application tests rather than asserting only that a message was written.
+The collecting sink used throughout this section is enough to test tracing. Spans are the events whose `Properties` contain `SpanStartTimestamp`. The trace and span ids are the event's `TraceId` and `SpanId`; the parent id is `Properties["ParentSpanId"]`. `tracing-basics.cs` proves the parent chain for a manual span, a custom `ActivitySource` span, and a nested logger span. `tracing-aspnet.cs` proves `IncomingTraceParent`, the health filter, error status, tenant tags, and that no span is logged as only the HTTP method. Use the same checks in application tests rather than asserting only that a message was written.
 
 ## Fully integrated example
 

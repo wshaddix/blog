@@ -17,7 +17,8 @@ using Serilog.Templates.Themes;
 using SerilogTracing;
 using SerilogTracing.Expressions;
 
-// ASP.NET Core request spans, IncomingTraceParent, a custom child span, and health filtering.
+// ASP.NET Core request spans, IncomingTraceParent, a custom child span, health filtering,
+// and a check that no span is logged as only the HTTP method.
 // Save as tracing-aspnet.cs and run: dotnet run tracing-aspnet.cs
 
 var events = new List<LogEvent>();
@@ -33,6 +34,9 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 using var listener = new ActivityListenerConfiguration()
+    // The Microsoft override is Warning. An Information initial level makes the
+    // listener return None, and ASP.NET then logs an activity named only "GET".
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";
@@ -133,6 +137,10 @@ if (serverSpans.Any(span => Scalar(span, "RequestPath") == "/health"))
 var boomSpan = serverSpans.Single(span => Scalar(span, "RequestPath") == "/boom");
 if (boomSpan.Level != LogEventLevel.Error || Scalar(boomSpan, "StatusCode") != "500")
     throw new InvalidOperationException("The failed request was not recorded as an error span.");
+
+if (events.Any(logEvent => IsSpan(logEvent) && logEvent.MessageTemplate.Text is "GET" or "POST" or "PUT"
+        or "PATCH" or "DELETE" or "HEAD" or "OPTIONS"))
+    throw new InvalidOperationException("A hosting activity was logged with only the HTTP method.");
 
 Console.WriteLine($"aspnet tracing sample passed with {serverSpans.Length} request spans");
 
