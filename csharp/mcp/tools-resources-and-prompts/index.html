@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>Tools, Resources, and Prompts</title>
     <meta name="title" content="Tools, Resources, and Prompts">
-    <meta name="description" content="Tools do something. Resources are data the model can read. Prompts are reusable instructions.">
+    <meta name="description" content="MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/mcp/tools-resources-and-prompts/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/mcp/tools-resources-and-prompts/">
     <meta property="og:title" content="Tools, Resources, and Prompts">
-    <meta property="og:description" content="Tools do something. Resources are data the model can read. Prompts are reusable instructions.">
+    <meta property="og:description" content="MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/mcp/tools-resources-and-prompts/">
     <meta name="twitter:title" content="Tools, Resources, and Prompts">
-    <meta name="twitter:description" content="Tools do something. Resources are data the model can read. Prompts are reusable instructions.">
+    <meta name="twitter:description" content="MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,24 +167,239 @@
 
                 <!-- Page content  -->
 <h1 id="tools-resources-and-prompts">Tools, Resources, and Prompts</h1>
-<p>Tools do something. Resources are data the model can read. Prompts are reusable instructions.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
+<p>MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.</p>
 <h2 id="tools">Tools</h2>
-<p>A method, a name, a description, and a schema for the arguments.</p>
+<p>A tool method lives in a class marked <code translate="no" v-pre>[McpServerToolType]</code> and is marked <code translate="no" v-pre>[McpServerTool]</code>. The method name is the tool name unless <code translate="no" v-pre>Name</code> is set. The SDK builds a JSON Schema 2020-12 input schema from the method parameters and their <code translate="no" v-pre>[Description]</code> attributes.</p>
+<div id="tools-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class ProductTools(IProductCatalog catalog)
+{
+    [McpServerTool(Name = &quot;get_product&quot;, UseStructuredContent = true)]
+    [Description(&quot;Return one product by its exact SKU code.&quot;)]
+    public Product GetProduct(
+        [Description(&quot;Exact SKU code, for example KBD-001.&quot;)] string sku) =&gt;
+        catalog.Get(sku)
+        ?? throw new McpException($&quot;Product '{sku}' was not found. Use search_products to find a valid SKU.&quot;);
+}</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WithTools&lt;ProductTools&gt;()</code> or <code translate="no" v-pre>WithToolsFromAssembly()</code> registers the type. The SDK resolves the class from dependency injection, so constructor injection of a repository, <code translate="no" v-pre>DbContext</code>, <code translate="no" v-pre>HttpClientFactory</code>, or logger works like any other service. Register the service in DI as usual.</p>
+<h3 id="special-parameters">Special parameters</h3>
+<p>A tool method can take normal arguments from the model plus parameters the SDK supplies automatically. They do not appear in the generated input schema:</p>
+<retype-table copy-text="| Parameter | Supplied value |
+| --- | --- |
+| `CancellationToken` | Cancelled when the client cancels the request or its connection closes |
+| `McpServer` | The server handling this request; use it for progress, sampling, logging, or notifications |
+| `RequestContext&lt;CallToolRequestParams&gt;` | The current request, including progress token and retry data |
+| `ClaimsPrincipal` | The authenticated caller from ASP.NET Core authentication |
+| `IProgress&lt;ProgressNotificationValue&gt;` | Progress sink for this request |
+| Any DI-registered service | Resolved from the request's service scope |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Supplied value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>CancellationToken</code></td>
+<td>Cancelled when the client cancels the request or its connection closes</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>McpServer</code></td>
+<td>The server handling this request; use it for progress, sampling, logging, or notifications</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>RequestContext&lt;CallToolRequestParams&gt;</code></td>
+<td>The current request, including progress token and retry data</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>ClaimsPrincipal</code></td>
+<td>The authenticated caller from ASP.NET Core authentication</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>IProgress&lt;ProgressNotificationValue&gt;</code></td>
+<td>Progress sink for this request</td>
+</tr>
+<tr>
+<td>Any DI-registered service</td>
+<td>Resolved from the request&#x27;s service scope</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Pass <code translate="no" v-pre>CancellationToken</code> through to async work. It is wired to MCP cancellation notifications; an abandoned client connection should cancel the query or HTTP call instead of leaving it running.</p>
+<h3 id="content-types-and-structured-content">Content types and structured content</h3>
+<p>Returning a <code translate="no" v-pre>string</code> automatically wraps it in a <code translate="no" v-pre>TextContentBlock</code>. A tool can return richer blocks: <code translate="no" v-pre>ImageContentBlock</code>, <code translate="no" v-pre>AudioContentBlock</code>, <code translate="no" v-pre>EmbeddedResourceBlock</code>, or a sequence of <code translate="no" v-pre>ContentBlock</code> values. Use <code translate="no" v-pre>UseStructuredContent = true</code> when the client benefits from a typed JSON result. The SDK advertises an output schema and puts the serialized value in <code translate="no" v-pre>CallToolResult.StructuredContent</code> in addition to the text content.</p>
+<div id="content-types-and-structured-content-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">[McpServerTool(Name = &quot;search_products&quot;, UseStructuredContent = true)]
+[Description(&quot;Search the catalogue by SKU or name. Returns at most limit products.&quot;)]
+public Product[] SearchProducts(
+    [Description(&quot;Keyword matched against SKU and name.&quot;)] string query = &quot;&quot;,
+    [Description(&quot;Maximum results, from 1 to 20.&quot;)] int limit = 5) =&gt;
+    [.. catalog.Search(query, Math.Clamp(limit, 1, 20))];</code></pre>
+</doc-codeblock></div>
+<p>Structured content is useful when a client or UI renders the result directly. A text result is still easier for a small model to reason over. Many tools return human-readable text and set <code translate="no" v-pre>UseStructuredContent</code> only when the output has a stable schema. Cap list sizes in the tool description and the implementation.</p>
+<h3 id="progress-for-long-running-tools">Progress for long-running tools</h3>
+<p>A tool that runs longer than a moment can report progress when the client supplies a progress token. Inject <code translate="no" v-pre>McpServer</code> and <code translate="no" v-pre>RequestContext&lt;CallToolRequestParams&gt;</code> and send <code translate="no" v-pre>notifications/progress</code> with <code translate="no" v-pre>ProgressNotificationParams</code>:</p>
+<div id="progress-for-long-running-tools-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">[McpServerTool(Name = &quot;run_inventory_sync&quot;)]
+[Description(&quot;Run an inventory sync and report progress.&quot;)]
+public static async Task&lt;string&gt; RunInventorySync(
+    McpServer server,
+    RequestContext&lt;CallToolRequestParams&gt; context,
+    [Description(&quot;Number of work steps.&quot;)] int steps = 3,
+    CancellationToken cancellationToken = default)
+{
+    steps = Math.Clamp(steps, 1, 10);
+    var progressToken = context.Params?.ProgressToken;
+
+    for (var i = 1; i &lt;= steps; i++)
+    {
+        await Task.Delay(150, cancellationToken);
+        if (progressToken is not null)
+        {
+            await server.SendNotificationAsync(
+                &quot;notifications/progress&quot;,
+                new ProgressNotificationParams
+                {
+                    ProgressToken = progressToken.Value,
+                    Progress = new ProgressNotificationValue
+                    {
+                        Progress = i,
+                        Total = steps,
+                        Message = $&quot;Synced step {i} of {steps}.&quot;
+                    }
+                },
+                cancellationToken: cancellationToken);
+        }
+    }
+
+    return $&quot;Inventory sync completed in {steps} steps.&quot;;
+}</code></pre>
+</doc-codeblock></div>
+<p>Progress notifications are sent on the request&#x27;s response stream, so they work in both stateless and stateful Streamable HTTP. A client receives them through a <code translate="no" v-pre>Progress&lt;ProgressNotificationValue&gt;</code> passed to <code translate="no" v-pre>CallToolAsync</code> or a notification handler. They are not guaranteed; the server should still complete the tool if the client does not request progress.</p>
+<h3 id="errors">Errors</h3>
+<p>Tool errors are different from protocol errors. When a tool throws an ordinary exception, the SDK catches it and returns a <code translate="no" v-pre>CallToolResult</code> with <code translate="no" v-pre>IsError = true</code>; the model can read the error text and try a different call. The SDK includes the message only for <code translate="no" v-pre>McpException</code>; other exception types become a generic message to avoid leaking internals.</p>
+<div id="errors-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">if (quantity &lt;= 0)
+    throw new McpException(&quot;Quantity must be greater than zero.&quot;);</code></pre>
+</doc-codeblock></div>
+<p>Use <code translate="no" v-pre>McpProtocolException</code> for a malformed request or an unknown method that should surface as a JSON-RPC error instead. Throw <code translate="no" v-pre>OperationCanceledException</code> only through a cancelled token.</p>
+<h3 id="metadata-and-headers">Metadata and headers</h3>
+<p><code translate="no" v-pre>[McpMeta(&quot;category&quot;, &quot;catalog&quot;)]</code> attaches custom metadata that clients and hosts can inspect without changing the tool schema. <code translate="no" v-pre>[McpHeader(&quot;Region&quot;)]</code> mirrors a primitive argument as an <code translate="no" v-pre>Mcp-Param-Region</code> HTTP header on Streamable HTTP so a proxy can route by it; the server still validates the body and header match. <code translate="no" v-pre>[McpServerTool(IconSource = &quot;...&quot;)]</code> adds an icon URL for hosts that display one.</p>
+<h3 id="dynamic-tool-lists">Dynamic tool lists</h3>
+<p><code translate="no" v-pre>.WithToolsFromAssembly()</code> and explicit <code translate="no" v-pre>.WithTools&lt;T&gt;()</code> are enough for a fixed catalog. Tools can also be added programmatically with <code translate="no" v-pre>McpServerTool.Create(...)</code>; the <a href="https://csharp.sdk.modelcontextprotocol.io/concepts/tools/tools.html" class="outbound" target="_blank"><span>SDK tools documentation</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> covers factories and custom handlers. When the set changes at runtime, call <code translate="no" v-pre>WithTools&lt;T&gt;()</code> or a custom handler and notify clients with <code translate="no" v-pre>NotificationMethods.ToolListChangedNotification</code>. Unsolicited notifications require stateful HTTP or stdio.</p>
 <h2 id="resources">Resources</h2>
-<p>A URI the client can read. Static resources and templated ones.</p>
+<p>Resources are read-only data identified by a URI. A direct resource has a fixed URI and appears in <code translate="no" v-pre>resources/list</code>. A template resource has a URI template with parameters and appears in <code translate="no" v-pre>resources/templates/list</code>.</p>
+<div id="resources-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using System.ComponentModel;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+[McpServerResourceType]
+public sealed class BillingResources(IProductCatalog catalog)
+{
+    [McpServerResource(
+        UriTemplate = &quot;billing://catalog/guidelines&quot;,
+        Name = &quot;Catalog guidelines&quot;,
+        MimeType = &quot;text/plain&quot;)]
+    [Description(&quot;The billing catalogue usage guidelines.&quot;)]
+    public string GetGuidelines() =&gt;
+        &quot;SKUs are case-insensitive. Search before fetching by SKU.&quot;;
+
+    [McpServerResource(
+        UriTemplate = &quot;billing://products/{sku}&quot;,
+        Name = &quot;Product resource&quot;,
+        MimeType = &quot;application/json&quot;)]
+    [Description(&quot;A product by SKU. Clients can subscribe to stock changes.&quot;)]
+    public TextResourceContents GetProductResource(
+        [AllowedValues(&quot;KBD-001&quot;, &quot;MSE-002&quot;, &quot;HUB-003&quot;)] string sku)
+    {
+        var product = catalog.Get(sku) ?? throw new McpException($&quot;Product '{sku}' was not found.&quot;);
+        return new TextResourceContents
+        {
+            Uri = $&quot;billing://products/{product.Sku}&quot;,
+            MimeType = &quot;application/json&quot;,
+            Text = JsonSerializer.Serialize(product, McpJsonUtilities.DefaultOptions)
+        };
+    }
+}</code></pre>
+</doc-codeblock></div>
+<p>A template method can also return <code translate="no" v-pre>BlobResourceContents</code> for binary data, or a <code translate="no" v-pre>string</code> for a text resource. <code translate="no" v-pre>[AllowedValues(...)]</code> on a template parameter makes its suggestions available through <code translate="no" v-pre>completion/complete</code> without a custom completion handler.</p>
+<p>Register resources with <code translate="no" v-pre>.WithResources&lt;BillingResources&gt;()</code> or <code translate="no" v-pre>.WithResourcesFromAssembly()</code>.</p>
+<h3 id="resource-subscriptions">Resource subscriptions</h3>
+<p>Clients can subscribe to a resource URI and receive a notification when its content changes. Subscriptions are an unsolicited server-to-client message, so they require stateful Streamable HTTP or stdio; stateless servers cannot deliver them. Register subscription handlers that track the session and the URI, send <code translate="no" v-pre>NotificationMethods.ResourceUpdatedNotification</code> when the content changes, and remove the subscription on unsubscribe and session end.</p>
+<div id="resource-subscriptions-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">.WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateful)
+.WithResources&lt;BillingResources&gt;()
+.WithSubscribeToResourcesHandler((context, cancellationToken) =&gt;
+{
+    // Track context.Server.SessionId and context.Params.Uri in your subscription store.
+    return ValueTask.FromResult(new EmptyResult());
+})
+.WithUnsubscribeFromResourcesHandler((context, cancellationToken) =&gt;
+{
+    // Remove context.Params.Uri for this session.
+    return ValueTask.FromResult(new EmptyResult());
+});</code></pre>
+</doc-codeblock></div>
+<p>The full server sample on the <a href="../hosting/#complete-http-server-sample">hosting page</a> implements this with an in-memory subscription store and sends an update from the <code translate="no" v-pre>restock_product</code> tool.</p>
 <h2 id="prompts">Prompts</h2>
-<p>A prompt template with arguments.</p>
-<h2 id="descriptions">Descriptions</h2>
-<p>The text the model uses to decide whether to call the tool.</p>
-<h2 id="errors">Errors</h2>
-<p>A tool failure the client can show, distinct from a protocol failure.</p>
-<h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
+<p>Prompts are message templates with named arguments. A prompt class is marked <code translate="no" v-pre>[McpServerPromptType]</code> and its method <code translate="no" v-pre>[McpServerPrompt]</code>. Return a <code translate="no" v-pre>ChatMessage</code>, a sequence of <code translate="no" v-pre>ChatMessage</code>, or protocol <code translate="no" v-pre>PromptMessage</code> values when you need embedded resources.</p>
+<div id="prompts-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+
+[McpServerPromptType]
+public sealed class BillingPrompts
+{
+    [McpServerPrompt(Name = &quot;draft_customer_reply&quot;)]
+    [Description(&quot;Draft a reply about a billing or catalogue issue.&quot;)]
+    public static ChatMessage DraftCustomerReply(
+        [Description(&quot;Tone of the reply.&quot;)]
+        [AllowedValues(&quot;friendly&quot;, &quot;formal&quot;, &quot;concise&quot;)] string tone,
+        [Description(&quot;The customer's issue.&quot;)] string issue) =&gt;
+        new(ChatRole.User, $&quot;Draft a {tone} customer support reply for this issue:\n\n{issue}&quot;);
+}</code></pre>
+</doc-codeblock></div>
+<p>Register prompts with <code translate="no" v-pre>.WithPrompts&lt;BillingPrompts&gt;()</code> or <code translate="no" v-pre>.WithPromptsFromAssembly()</code>. The prompt&#x27;s arguments are documented in the prompt definition. <code translate="no" v-pre>[AllowedValues]</code> (or a custom <code translate="no" v-pre>WithCompleteHandler</code>) supplies completion suggestions for hosts that support argument completion.</p>
+<p>Prompts do not grant permissions. A prompt can instruct the model, but any tool the model chooses to call is still authorized and validated by the server.</p>
+<h2 id="registering-the-primitives">Registering the primitives</h2>
+<div id="registering-the-primitives-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services
+    .AddMcpServer(options =&gt;
+    {
+        options.ServerInfo = new Implementation { Name = &quot;BillingMcp&quot;, Version = &quot;1.0.0&quot; };
+    })
+    .WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateful)
+    .WithTools&lt;ProductTools&gt;()
+    .WithResources&lt;BillingResources&gt;()
+    .WithPrompts&lt;BillingPrompts&gt;();</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WithToolsFromAssembly()</code>, <code translate="no" v-pre>WithResourcesFromAssembly()</code>, and <code translate="no" v-pre>WithPromptsFromAssembly()</code> scan the current assembly for the corresponding attributes. Explicit registration keeps large solutions from loading unrelated tools. Both forms declare the corresponding server capability automatically.</p>
+<h2 id="testing-your-primitives">Testing your primitives</h2>
+<p>Use the <a href="../testing/">testing page</a> for MCP Inspector commands and a C# client that lists, calls, reads, gets, completes, subscribes, and checks errors. For a quick check against the full sample:</p>
+<div id="testing-your-primitives-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method tools/list</code></pre>
+</doc-codeblock></div>
 <h2 id="related">Related</h2>
 <ul>
-<li><a href="../../advanced-features/attributes/">Attributes</a></li>
 <li><a href="../overview/">MCP overview</a></li>
+<li><a href="../hosting/">Hosting an MCP server</a></li>
+<li><a href="../authentication/">MCP authentication</a></li>
+<li><a href="../testing/">Testing an MCP server</a></li>
+<li><a href="../../advanced-features/attributes/">Attributes</a></li>
+<li><a href="https://csharp.sdk.modelcontextprotocol.io/concepts/tools/tools.html" class="outbound" target="_blank"><span>MCP C# SDK tools documentation</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
 </ul>
 <hr>
 <p><strong>Next:</strong> <a href="../hosting/">Hosting an MCP Server</a></p>
@@ -197,6 +413,16 @@
                 <span class="card-compact-title">Attributes</span>
             </div>
             <p class="card-compact-description">Attributes attach metadata to code. Validation, JSON, and MCP tools all read that metadata.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/hosting/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Hosting an MCP Server</span>
+            </div>
+            <p class="card-compact-description">The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.</p>
         </div>
     </a>
 </div>
@@ -216,7 +442,17 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">MCP Servers</span>
             </div>
-            <p class="card-compact-description">A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.</p>
+            <p class="card-compact-description">A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing an MCP Server</span>
+            </div>
+            <p class="card-compact-description">MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.</p>
         </div>
     </a>
 </div>
@@ -288,6 +524,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "Tools, Resources, and Prompts", level: 3, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/tools-resources-and-prompts.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Tools, Resources, and Prompts", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/tools-resources-and-prompts.md" }</script>
 </body>
 </html>

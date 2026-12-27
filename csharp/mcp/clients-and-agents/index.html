@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -168,7 +168,8 @@
 <h1 id="mcp-clients-and-agents">MCP Clients and Agents</h1>
 <p>An MCP client calls a server. An agent uses that client when a model asks for a tool.</p>
 <h2 id="the-mcp-client">The MCP client</h2>
-<!-- TODO: Open a session to a server and read its tools, resources, and prompts -->
+<p><code translate="no" v-pre>McpClient.CreateAsync(transport)</code> opens a session to a server and exposes <code translate="no" v-pre>ListToolsAsync</code>, <code translate="no" v-pre>CallToolAsync</code>, <code translate="no" v-pre>ListResourcesAsync</code>, <code translate="no" v-pre>ReadResourceAsync</code>, <code translate="no" v-pre>ListPromptsAsync</code>, <code translate="no" v-pre>GetPromptAsync</code>, resource subscriptions, notifications, completions, and progress. The <a href="../testing/">testing page</a> has a complete working client that calls every primitive on the sample server and can be used as a starting point for an agent or a contract test.</p>
+<!-- TODO: Build an agent loop on top of the client with IChatClient and tool invocation -->
 <h3 id="stdio-and-http">stdio and HTTP</h3>
 <!-- TODO: A local process, or a remote server with the authentication that server requires -->
 <h2 id="ichatclient">IChatClient</h2>
@@ -275,6 +276,7 @@
 <h2 id="practical-examples">Practical Examples</h2>
 <ul>
 <li>See <a href="../../../ai-assisted-development/using-mcp/">Using MCP</a> - An assistant calling a server</li>
+<li>See <a href="../testing/">Testing an MCP server</a> - MCP Inspector, CLI checks, and a C# client</li>
 <li>See <a href="../../../building-a-saas/08-background-jobs/overview/">Building a SaaS: Background Jobs</a> - Work that waits for a person</li>
 </ul>
 <h2 id="related-topics">Related Topics</h2>
@@ -282,6 +284,7 @@
 <li>See <a href="../overview/">MCP servers</a></li>
 <li>See <a href="../hosting/">Hosting an MCP server</a></li>
 <li>See <a href="../authentication/">MCP authentication</a></li>
+<li>See <a href="../testing/">Testing an MCP server</a></li>
 <li>See <a href="../../aspnet-core/observability/overview/">Observability</a></li>
 </ul>
 <hr>
@@ -325,7 +328,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">MCP Servers</span>
             </div>
-            <p class="card-compact-description">A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.</p>
+            <p class="card-compact-description">A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
         </div>
     </a>
 </div>

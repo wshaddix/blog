@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>MCP Servers</title>
     <meta name="title" content="MCP Servers">
-    <meta name="description" content="A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.">
+    <meta name="description" content="A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/mcp/overview/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/mcp/overview/">
     <meta property="og:title" content="MCP Servers">
-    <meta property="og:description" content="A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.">
+    <meta property="og:description" content="A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/mcp/overview/">
     <meta name="twitter:title" content="MCP Servers">
-    <meta name="twitter:description" content="A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.">
+    <meta name="twitter:description" content="A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,29 +167,209 @@
 
                 <!-- Page content  -->
 <h1 id="mcp-servers">MCP Servers</h1>
-<p>A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
+<p>A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
+<h2 id="how-mcp-fits-together">How MCP fits together</h2>
+<p>An MCP client (an IDE assistant, an agent, or your own code) connects to an MCP server and exchanges JSON-RPC 2.0 messages. After the connection is established, the client can discover capabilities and call them:</p>
+<ul>
+<li><strong>Tools</strong> do something: query a database, call an API, calculate a value, change a record.</li>
+<li><strong>Resources</strong> are data the client can read by URI: a configuration document, a file, or a product record.</li>
+<li><strong>Prompts</strong> are reusable message templates with arguments.</li>
+</ul>
+<p>The server declares its capabilities during initialization. Tools are listed with <code translate="no" v-pre>tools/list</code>, called with <code translate="no" v-pre>tools/call</code>, resources with <code translate="no" v-pre>resources/list</code> and <code translate="no" v-pre>resources/read</code>, and prompts with <code translate="no" v-pre>prompts/list</code> and <code translate="no" v-pre>prompts/get</code>. Call results and protocol notifications stream back over the same connection.</p>
+<p>The official C# SDK is maintained in collaboration with Microsoft at <a href="https://github.com/modelcontextprotocol/csharp-sdk" class="outbound" target="_blank"><span>modelcontextprotocol/csharp-sdk</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a>. It handles JSON-RPC, tool schema generation from C# methods, dependency injection, transports, authorization hooks, cancellation, progress, resources, prompts, and both client and server APIs.</p>
+<h2 id="packages">Packages</h2>
+<retype-table copy-text="| Package | Version in these samples | Use it when |
+| --- | --- | --- |
+| ModelContextProtocol.Core | 2.5.0 | You only need the client or low-level server APIs with the fewest dependencies |
+| ModelContextProtocol | 2.5.0 | You are building a stdio server (or a client) with hosting, DI, and attribute discovery |
+| ModelContextProtocol.AspNetCore | 2.5.0 | You are hosting a remote HTTP MCP server in ASP.NET Core |
+| ModelContextProtocol.Extensions.Tasks | 2.5.0 | Optional: long-running tool invocations as background tasks (`tasks/*`, protocol `2026-07-28`) |
+| ModelContextProtocol.Extensions.Apps | 2.5.0 | Optional, experimental: interactive UI resources for MCP App hosts |
+| ModelContextProtocol.Extensions.Skills | 2.5.0 | Optional: serve Agent Skills as MCP primitives |
+| Microsoft.Extensions.Hosting | 11.0.1 | Generic host for a stdio server |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.1 | JWT bearer authentication for a remote HTTP server |
+| System.IdentityModel.Tokens.Jwt | 8.26.0 | Signing test tokens in the authentication sample; also lifts the older transitive identity model dependency |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Package</th>
+<th>Version in these samples</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ModelContextProtocol.Core</td>
+<td>2.5.0</td>
+<td>You only need the client or low-level server APIs with the fewest dependencies</td>
+</tr>
+<tr>
+<td>ModelContextProtocol</td>
+<td>2.5.0</td>
+<td>You are building a stdio server (or a client) with hosting, DI, and attribute discovery</td>
+</tr>
+<tr>
+<td>ModelContextProtocol.AspNetCore</td>
+<td>2.5.0</td>
+<td>You are hosting a remote HTTP MCP server in ASP.NET Core</td>
+</tr>
+<tr>
+<td>ModelContextProtocol.Extensions.Tasks</td>
+<td>2.5.0</td>
+<td>Optional: long-running tool invocations as background tasks (<code translate="no" v-pre>tasks/*</code>, protocol <code translate="no" v-pre>2026-07-28</code>)</td>
+</tr>
+<tr>
+<td>ModelContextProtocol.Extensions.Apps</td>
+<td>2.5.0</td>
+<td>Optional, experimental: interactive UI resources for MCP App hosts</td>
+</tr>
+<tr>
+<td>ModelContextProtocol.Extensions.Skills</td>
+<td>2.5.0</td>
+<td>Optional: serve Agent Skills as MCP primitives</td>
+</tr>
+<tr>
+<td>Microsoft.Extensions.Hosting</td>
+<td>11.0.1</td>
+<td>Generic host for a stdio server</td>
+</tr>
+<tr>
+<td>Microsoft.AspNetCore.Authentication.JwtBearer</td>
+<td>11.0.1</td>
+<td>JWT bearer authentication for a remote HTTP server</td>
+</tr>
+<tr>
+<td>System.IdentityModel.Tokens.Jwt</td>
+<td>8.26.0</td>
+<td>Signing test tokens in the authentication sample; also lifts the older transitive identity model dependency</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>The <code translate="no" v-pre>ModelContextProtocol.AspNetCore</code> package references <code translate="no" v-pre>ModelContextProtocol</code>, which references <code translate="no" v-pre>ModelContextProtocol.Core</code>, so an ASP.NET Core server only needs <code translate="no" v-pre>ModelContextProtocol.AspNetCore</code>.</p>
+<p><code translate="no" v-pre>dotnet new mcpserver</code> creates a stdio server project that is packaged as a <code translate="no" v-pre>.NET tool</code> with <code translate="no" v-pre>PackageType</code> set to <code translate="no" v-pre>McpServer</code>. It is a good starting point for a local server that a client launches with <code translate="no" v-pre>dnx</code> or <code translate="no" v-pre>dotnet tool</code>. This section builds the same primitives by hand so the registration and transport choices stay visible.</p>
+<h2 id="transports">Transports</h2>
+<retype-table copy-text="| Transport | Process model | Sessions | Best for |
+| --- | --- | --- | --- |
+| stdio | Client launches a child process | Implicit, one per process | Local tools, IDE integrations, CLI packaging |
+| Streamable HTTP (stateless) | Remote HTTP on ASP.NET Core | None; each request stands alone | Production remote servers, serverless, horizontal scaling |
+| Streamable HTTP (stateful) | Remote HTTP on ASP.NET Core | `Mcp-Session-Id` tracked in memory | Resource subscriptions, unsolicited notifications, per-client state, server-to-client requests |
+| Legacy SSE | Remote HTTP | Required, session id in query string | Legacy clients only; disabled by default and obsolete |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Transport</th>
+<th>Process model</th>
+<th>Sessions</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stdio</td>
+<td>Client launches a child process</td>
+<td>Implicit, one per process</td>
+<td>Local tools, IDE integrations, CLI packaging</td>
+</tr>
+<tr>
+<td>Streamable HTTP (stateless)</td>
+<td>Remote HTTP on ASP.NET Core</td>
+<td>None; each request stands alone</td>
+<td>Production remote servers, serverless, horizontal scaling</td>
+</tr>
+<tr>
+<td>Streamable HTTP (stateful)</td>
+<td>Remote HTTP on ASP.NET Core</td>
+<td><code translate="no" v-pre>Mcp-Session-Id</code> tracked in memory</td>
+<td>Resource subscriptions, unsolicited notifications, per-client state, server-to-client requests</td>
+</tr>
+<tr>
+<td>Legacy SSE</td>
+<td>Remote HTTP</td>
+<td>Required, session id in query string</td>
+<td>Legacy clients only; disabled by default and obsolete</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Streamable HTTP is the recommended remote transport. It uses HTTP <code translate="no" v-pre>POST</code> requests and keeps each response open as a Server-Sent Events stream when the server needs to send intermediate messages or progress. In stateless mode it also works behind a load balancer with no sticky sessions. Stateful mode keeps a session in memory and requires session affinity.</p>
+<p>Legacy SSE (<code translate="no" v-pre>/sse</code> and <code translate="no" v-pre>/message</code>) is opt-in in SDK 2.x and marked obsolete because its <code translate="no" v-pre>POST</code> endpoint returns <code translate="no" v-pre>202 Accepted</code> before the handler runs, so it has no natural backpressure. Prefer Streamable HTTP for new clients. The <a href="../hosting/#server-sent-events-and-legacy-sse">hosting page</a> shows how to enable legacy SSE while migrating older clients.</p>
+<h2 id="minimal-servers">Minimal servers</h2>
+<p>A stateless Streamable HTTP server on ASP.NET Core takes one package and one <code translate="no" v-pre>MapMcp</code> call:</p>
+<div id="minimal-servers-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateless)
+    .WithTools&lt;EchoTools&gt;();
+
+var app = builder.Build();
+
+app.MapMcp(&quot;/mcp&quot;);
+app.Run(&quot;http://localhost:3001&quot;);
+
+[McpServerToolType]
+public static class EchoTools
+{
+    [McpServerTool(Name = &quot;echo&quot;), Description(&quot;Echoes the supplied message.&quot;)]
+    public static string Echo([Description(&quot;The message to echo.&quot;)] string message) =&gt; $&quot;Echo: {message}&quot;;
+}</code></pre>
+</doc-codeblock></div>
+<p>A stdio server uses the generic host instead. Send all logging to stderr because stdout is the JSON-RPC transport:</p>
+<div id="minimal-servers-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options =&gt; options.LogToStandardErrorThreshold = LogLevel.Trace);
+
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()
+    .WithTools&lt;EchoTools&gt;();
+
+await builder.Build().RunAsync();</code></pre>
+</doc-codeblock></div>
+<h2 id="what-production-quality-means">What production quality means</h2>
+<p>A server that works on your machine is not yet ready for a shared environment. Before exposing tools to other people or agents:</p>
+<ol>
+<li><strong>Write descriptions for the model, not for a compiler.</strong> Say what the tool returns, when to call it instead of a sibling tool, and what its limits are. Put <code translate="no" v-pre>[Description]</code> on the method and on every parameter.</li>
+<li><strong>Validate inputs and bound outputs.</strong> Treat tool arguments as untrusted request data. Cap list sizes, reject unknown values, and never return an unbounded table or document to the model context.</li>
+<li><strong>Use the right error type.</strong> Throw <code translate="no" v-pre>McpException</code> for an expected tool failure the model can recover from; throw <code translate="no" v-pre>McpProtocolException</code> only for protocol-level invalid requests. Let cancellation flow through the <code translate="no" v-pre>CancellationToken</code>.</li>
+<li><strong>Protect remote endpoints.</strong> Add authentication and authorization to <code translate="no" v-pre>MapMcp()</code>, pass <code translate="no" v-pre>ClaimsPrincipal</code> into tools instead of trusting tenant ids in arguments, and scope every query to the authenticated tenant.</li>
+<li><strong>Choose stateless or stateful deliberately.</strong> Set <code translate="no" v-pre>SessionMode</code> explicitly. Stay stateless unless you need subscriptions, unsolicited notifications, or per-client state.</li>
+<li><strong>Configure hostnames and CORS.</strong> Keep <code translate="no" v-pre>AllowedHosts</code> to known names. Enable browser CORS only when a browser client needs it, with an explicit origin allowlist.</li>
+<li><strong>Make it observable.</strong> The SDK emits activities under the <code translate="no" v-pre>Experimental.ModelContextProtocol</code> source and metrics under the same meter. Add a health endpoint, structured logs, and OpenTelemetry export.</li>
+<li><strong>Test at three levels.</strong> MCP Inspector for interactive exploration, a C# <code translate="no" v-pre>McpClient</code> test for the tool contract, and in-memory or <code translate="no" v-pre>WebApplicationFactory</code> tests in CI.</li>
+<li><strong>Deploy with secrets outside the image.</strong> Use configuration or a secret store for tokens and connection strings, a container health check, and forwarded headers when behind a proxy.</li>
+</ol>
 <h2 id="in-this-section">In this section</h2>
 <ul>
-<li><a href="../clients-and-agents/">Clients and agents</a> - A client that calls a server, an <code translate="no" v-pre>IChatClient</code> that uses its tools, and a trace of the tool loop.</li>
-<li><a href="../tools-resources-and-prompts/">Tools, resources, and prompts</a> - The three things a server exposes.</li>
-<li><a href="../hosting/">Hosting</a> - stdio on the generic host, and HTTP on ASP.NET Core.</li>
-<li><a href="../authentication/">Authentication</a> - Who may call a remote server.</li>
+<li><a href="../tools-resources-and-prompts/">Tools, resources, and prompts</a> - Attributes, schemas, structured content, errors, progress, resources, and prompts.</li>
+<li><a href="../hosting/">Hosting an MCP server</a> - stdio, Streamable HTTP, legacy SSE, middleware, OpenTelemetry, Docker, and the full HTTP server sample.</li>
+<li><a href="../authentication/">MCP authentication</a> - JWT bearer, protected resource metadata, tenant-bound authorization filters, and the protected server sample.</li>
+<li><a href="../testing/">Testing an MCP server</a> - MCP Inspector web and CLI, VS Code, C# client checks, in-memory tests, and integration tests.</li>
+<li><a href="../clients-and-agents/">Clients and agents</a> - The client side of the same protocol, <code translate="no" v-pre>IChatClient</code>, and the tool loop.</li>
 </ul>
-<h2 id="what-the-protocol-is">What the protocol is</h2>
-<p>A client, a server, and the messages between them.</p>
-<h2 id="stdio-and-http">stdio and HTTP</h2>
-<p>A local process on stdin and stdout, or a remote server over HTTP.</p>
-<h2 id="what-you-are-building">What you are building</h2>
-<p>A thin adapter over capabilities you already have, not a second business layer.</p>
-<h2 id="the-c-sdk">The C# SDK</h2>
-<p>The official SDK, the host integration, and the attributes that describe a tool.</p>
-<h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="../tools-resources-and-prompts/">Tools, resources, and prompts</a></li>
+<li><a href="../hosting/">Hosting an MCP server</a></li>
+<li><a href="../testing/">Testing an MCP server</a></li>
 <li><a href="../../../ai-assisted-development/using-mcp/">Using MCP from an assistant</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/" class="outbound" target="_blank"><span>MCP specification</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
+<li><a href="https://csharp.sdk.modelcontextprotocol.io/" class="outbound" target="_blank"><span>MCP C# SDK documentation</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
 </ul>
 <hr>
 <p><strong>Next:</strong> <a href="../clients-and-agents/">MCP Clients and Agents</a></p>
@@ -202,6 +383,16 @@
                 <span class="card-compact-title">AI-Assisted Development</span>
             </div>
             <p class="card-compact-description">How to use an assistant while you design, write, and review software. The assistant is a tool in the loop. You still own the change.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/hosting/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Hosting an MCP Server</span>
+            </div>
+            <p class="card-compact-description">The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.</p>
         </div>
     </a>
 </div>
@@ -221,7 +412,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">MCP Authentication</span>
             </div>
-            <p class="card-compact-description">A local stdio server runs as the user. A remote HTTP server has to know who is calling.</p>
+            <p class="card-compact-description">A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.</p>
         </div>
     </a>
 </div>
@@ -246,12 +437,22 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/csharp/mcp/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing an MCP Server</span>
+            </div>
+            <p class="card-compact-description">MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/csharp/mcp/tools-resources-and-prompts/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
                 <span class="card-compact-title">Tools, Resources, and Prompts</span>
             </div>
-            <p class="card-compact-description">Tools do something. Resources are data the model can read. Prompts are reusable instructions.</p>
+            <p class="card-compact-description">MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.</p>
         </div>
     </a>
 </div>
@@ -333,6 +534,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "MCP Servers", level: 3, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/overview.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "MCP Servers", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/overview.md" }</script>
 </body>
 </html>

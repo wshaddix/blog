@@ -4,6 +4,8 @@ An MCP client calls a server. An agent uses that client when a model asks for a 
 
 ## The MCP client
 
+`McpClient.CreateAsync(transport)` opens a session to a server and exposes `ListToolsAsync`, `CallToolAsync`, `ListResourcesAsync`, `ReadResourceAsync`, `ListPromptsAsync`, `GetPromptAsync`, resource subscriptions, notifications, completions, and progress. The [testing page](/csharp/mcp/testing) has a complete working client that calls every primitive on the sample server and can be used as a starting point for an agent or a contract test.
+
 ### stdio and HTTP
 
 ## IChatClient
@@ -113,6 +115,7 @@ The application starts a runtime process and lets that process run the model and
 ## Practical Examples
 
 - See [Using MCP](/ai-assisted-development/using-mcp) - An assistant calling a server
+- See [Testing an MCP server](/csharp/mcp/testing) - MCP Inspector, CLI checks, and a C# client
 - See [Building a SaaS: Background Jobs](/building-a-saas/08-background-jobs/overview) - Work that waits for a person
 
 ## Related Topics
@@ -120,6 +123,7 @@ The application starts a runtime process and lets that process run the model and
 - See [MCP servers](/csharp/mcp/overview)
 - See [Hosting an MCP server](/csharp/mcp/hosting)
 - See [MCP authentication](/csharp/mcp/authentication)
+- See [Testing an MCP server](/csharp/mcp/testing)
 - See [Observability](/csharp/aspnet-core/observability/overview)
 
 ---

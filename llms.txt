@@ -224,11 +224,12 @@
 
 ### MCP Servers
 
-- [MCP Servers](https://wshaddix.com/csharp/mcp/overview.md): A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.
+- [MCP Servers](https://wshaddix.com/csharp/mcp/overview.md): A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.
 - [MCP Clients and Agents](https://wshaddix.com/csharp/mcp/clients-and-agents.md): An MCP client calls a server. An agent uses that client when a model asks for a tool.
-- [Tools, Resources, and Prompts](https://wshaddix.com/csharp/mcp/tools-resources-and-prompts.md): Tools do something. Resources are data the model can read. Prompts are reusable instructions.
-- [Hosting an MCP Server](https://wshaddix.com/csharp/mcp/hosting.md): The same server can run as a local stdio process or as an HTTP endpoint.
-- [MCP Authentication](https://wshaddix.com/csharp/mcp/authentication.md): A local stdio server runs as the user. A remote HTTP server has to know who is calling.
+- [Tools, Resources, and Prompts](https://wshaddix.com/csharp/mcp/tools-resources-and-prompts.md): MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.
+- [Hosting an MCP Server](https://wshaddix.com/csharp/mcp/hosting.md): The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.
+- [MCP Authentication](https://wshaddix.com/csharp/mcp/authentication.md): A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.
+- [Testing an MCP Server](https://wshaddix.com/csharp/mcp/testing.md): MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.
 
 ### Security
 

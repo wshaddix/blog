@@ -82,7 +82,7 @@ Building web applications and APIs:
 - [Shared client code](/csharp/clients/overview) - MVVM, XAML, and the API client
 - [WinUI 3](/csharp/winui/overview) - Native Windows
 - [Uno Platform](/csharp/uno/overview) - iOS, Android, WebAssembly, and desktop
-- [MCP servers](/csharp/mcp/overview) - Clients, tools, resources, and prompts for an AI client
+- [MCP servers](/csharp/mcp/overview) - Tools, resources, prompts, HTTP and stdio hosting, authentication, and testing
 
 ### Security
 

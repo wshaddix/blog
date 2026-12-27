@@ -154,7 +154,8 @@ The client rule for this path: the UI renders and calls the API. Business rules 
 
 1. [MCP Servers](/csharp/mcp/overview) - Tools, resources, and prompts
 2. [Hosting](/csharp/mcp/hosting) - stdio for a local client, HTTP for a remote one
-3. [Using MCP](/ai-assisted-development/using-mcp) - The client side of the same protocol
+3. [Testing an MCP Server](/csharp/mcp/testing) - MCP Inspector, CLI checks, and a C# client
+4. [Using MCP](/ai-assisted-development/using-mcp) - The client side of the same protocol
 
 ### Capstone
 

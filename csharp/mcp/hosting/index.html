@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>Hosting an MCP Server</title>
     <meta name="title" content="Hosting an MCP Server">
-    <meta name="description" content="The same server can run as a local stdio process or as an HTTP endpoint.">
+    <meta name="description" content="The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/mcp/hosting/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/mcp/hosting/">
     <meta property="og:title" content="Hosting an MCP Server">
-    <meta property="og:description" content="The same server can run as a local stdio process or as an HTTP endpoint.">
+    <meta property="og:description" content="The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/mcp/hosting/">
     <meta name="twitter:title" content="Hosting an MCP Server">
-    <meta name="twitter:description" content="The same server can run as a local stdio process or as an HTTP endpoint.">
+    <meta name="twitter:description" content="The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,31 +167,519 @@
 
                 <!-- Page content  -->
 <h1 id="hosting-an-mcp-server">Hosting an MCP Server</h1>
-<p>The same server can run as a local stdio process or as an HTTP endpoint.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
+<p>The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.</p>
 <h2 id="stdio">stdio</h2>
-<p>A generic host whose transport is stdin and stdout. Logging stays off stdout.</p>
-<h2 id="http">HTTP</h2>
-<p>ASP.NET Core hosting for a remote client.</p>
-<h2 id="registration">Registration</h2>
-<p>How tools in an assembly are discovered and added to the server.</p>
-<h2 id="lifetime">Lifetime</h2>
-<p>Startup, shutdown, and a server that outlives one request.</p>
-<h2 id="testing">Testing</h2>
-<p>A TUnit test that boots the server and calls a tool.</p>
-<h2 id="called-by-a-hosted-agent-service">Called by a hosted agent service</h2>
+<p>stdio is the simplest local integration. The client launches the server as a child process and exchanges JSON-RPC messages on stdin and stdout. The process exits when the client closes the stream.</p>
+<p>Use the generic host and the <code translate="no" v-pre>ModelContextProtocol</code> package:</p>
+<div id="stdio-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+// The MCP protocol owns stdout. Send every log line to stderr instead.
+builder.Logging.AddConsole(options =&gt; options.LogToStandardErrorThreshold = LogLevel.Trace);
+
+builder.Services
+    .AddMcpServer(options =&gt;
+    {
+        options.ServerInfo = new Implementation { Name = &quot;BillingMcpStdio&quot;, Version = &quot;1.0.0&quot; };
+    })
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();
+
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public static class EchoTools
+{
+    [McpServerTool(Name = &quot;echo&quot;), Description(&quot;Echoes the input message.&quot;)]
+    public static string Echo([Description(&quot;The message to echo.&quot;)] string message) =&gt; $&quot;Echo: {message}&quot;;
+}</code></pre>
+</doc-codeblock></div>
+<p>The logging line is not optional. A single console line written to stdout corrupts the JSON-RPC stream and makes the client hang or report a parse error. If you use Serilog instead of <code translate="no" v-pre>ILogger</code>, configure it to write to <code translate="no" v-pre>standardErrorFromLevel</code> or leave the console sink off.</p>
+<p>The <code translate="no" v-pre>dotnet new mcpserver</code> template generates this shape with <code translate="no" v-pre>PackAsTool</code>, <code translate="no" v-pre>PackageType</code> set to <code translate="no" v-pre>McpServer</code>, a single-file self-contained executable, and a <code translate="no" v-pre>.mcp/server.json</code> manifest. A user can install or run it with <code translate="no" v-pre>dnx</code> or <code translate="no" v-pre>dotnet tool</code>, and the server keeps the process identity of the local user. There is no login to add for a local server unless the server calls a remote system that needs its own credential.</p>
+<h2 id="streamable-http">Streamable HTTP</h2>
+<p>Use <code translate="no" v-pre>ModelContextProtocol.AspNetCore</code> for a remote server. <code translate="no" v-pre>AddMcpServer().WithHttpTransport()</code> and <code translate="no" v-pre>MapMcp(&quot;/mcp&quot;)</code> map the Streamable HTTP endpoint. The transport uses HTTP <code translate="no" v-pre>POST</code> requests and keeps the response open as a Server-Sent Events stream when the server sends progress, resource updates, or other messages back.</p>
+<div id="streamable-http-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Server;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddMcpServer(options =&gt;
+    {
+        options.ServerInfo = new Implementation { Name = &quot;BillingMcp&quot;, Version = &quot;1.0.0&quot; };
+    })
+    .WithHttpTransport(options =&gt;
+    {
+        // Stateless is the right default for most remote servers.
+        options.SessionMode = HttpServerSessionMode.Stateless;
+    })
+    .WithToolsFromAssembly();
+
+var app = builder.Build();
+
+app.MapMcp(&quot;/mcp&quot;);
+app.Run();</code></pre>
+</doc-codeblock></div>
+<p>A custom route works the same way: <code translate="no" v-pre>app.MapMcp(&quot;/billing/mcp&quot;)</code>. The Streamable HTTP client connects directly to that route.</p>
+<h3 id="stateless-stateful-and-hybrid">Stateless, stateful, and hybrid</h3>
+<p>SDK 2.x defaults to <strong>stateless</strong> Streamable HTTP, which is also the recommended choice for most production servers. Set <code translate="no" v-pre>SessionMode</code> explicitly so a future SDK default change does not silently change behavior:</p>
+<retype-table copy-text="| `SessionMode` | What it does | Use it when |
+| --- | --- | --- |
+| `HttpServerSessionMode.Stateless` | No `Mcp-Session-Id`, no in-memory session, every request is independent | Tools are request/response; serverless or multi-instance deployments; no unsolicited messages |
+| `HttpServerSessionMode.Stateful` | Assigns an `Mcp-Session-Id`, keeps per-session server state in memory | Resource subscriptions, unsolicited notifications, per-client isolation, server-to-client requests against clients that need the `initialize` handshake |
+| `HttpServerSessionMode.StatefulForInitializeClients` | Stateful for `initialize` clients, stateless for `2026-07-28` clients | Migrating a stateful server while serving both protocol eras on one endpoint |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th><code translate="no" v-pre>SessionMode</code></th>
+<th>What it does</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>HttpServerSessionMode.Stateless</code></td>
+<td>No <code translate="no" v-pre>Mcp-Session-Id</code>, no in-memory session, every request is independent</td>
+<td>Tools are request/response; serverless or multi-instance deployments; no unsolicited messages</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>HttpServerSessionMode.Stateful</code></td>
+<td>Assigns an <code translate="no" v-pre>Mcp-Session-Id</code>, keeps per-session server state in memory</td>
+<td>Resource subscriptions, unsolicited notifications, per-client isolation, server-to-client requests against clients that need the <code translate="no" v-pre>initialize</code> handshake</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>HttpServerSessionMode.StatefulForInitializeClients</code></td>
+<td>Stateful for <code translate="no" v-pre>initialize</code> clients, stateless for <code translate="no" v-pre>2026-07-28</code> clients</td>
+<td>Migrating a stateful server while serving both protocol eras on one endpoint</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Stateless mode works behind any load balancer and has no session-state memory cost. Stateful mode requires session affinity, and its sessions live in memory. The default idle timeout is 2 hours and the default maximum idle session count is 10,000. Tune <code translate="no" v-pre>IdleTimeout</code> and <code translate="no" v-pre>MaxIdleSessionCount</code> for your traffic, and remember that a restart drops every session. A client with an expired session gets <code translate="no" v-pre>404 Session not found</code> and must initialize again.</p>
+<p>The <code translate="no" v-pre>2026-07-28</code> protocol revision moves away from the <code translate="no" v-pre>initialize</code> handshake and <code translate="no" v-pre>Mcp-Session-Id</code> on Streamable HTTP. A stateless server handles it directly. A stateful server rejects it with <code translate="no" v-pre>UnsupportedProtocolVersion</code> so a dual-era client falls back to the handshake; <code translate="no" v-pre>StatefulForInitializeClients</code> serves both paths at once. If you need per-session state on the stateless path, put it in an external store keyed by your own token or tenant id, not in a server field.</p>
+<p>For per-session customization (for example, filtering tools by route or role), use <code translate="no" v-pre>ConfigureSessionOptions</code> in stateful mode. It receives the session&#x27;s <code translate="no" v-pre>HttpContext</code> and <code translate="no" v-pre>McpServerOptions</code>; in stateless mode it runs once per HTTP request instead.</p>
+<h2 id="server-sent-events-and-legacy-sse">Server-Sent Events and legacy SSE</h2>
+<p>Streamable HTTP already uses Server-Sent Events for responses: a client <code translate="no" v-pre>POST</code> can receive progress notifications and the final response on one SSE stream. That is the supported streaming path, and it works in stateless mode.</p>
+<p>The older MCP SSE transport is a different wire protocol. It uses a long-lived <code translate="no" v-pre>GET /sse</code> stream for server-to-client messages and a separate <code translate="no" v-pre>POST /message?sessionId=...</code> for client-to-server messages. The SDK marks <code translate="no" v-pre>EnableLegacySse</code> as obsolete (<code translate="no" v-pre>MCP9004</code>) and disables the endpoints by default. It is only for older clients that cannot speak Streamable HTTP.</p>
+<p>Legacy SSE always requires stateful mode. Enable it explicitly when you must serve a legacy client:</p>
+<div id="server-sent-events-and-legacy-sse-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using ModelContextProtocol.AspNetCore;
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options =&gt;
+    {
+        options.SessionMode = HttpServerSessionMode.Stateful;
+
+#pragma warning disable MCP9004 // Enables the obsolete legacy SSE endpoints for old clients.
+        options.EnableLegacySse = true;
+#pragma warning restore MCP9004
+    })
+    .WithToolsFromAssembly();</code></pre>
+</doc-codeblock></div>
+<p>With <code translate="no" v-pre>MapMcp(&quot;/mcp&quot;)</code>, Streamable HTTP remains at <code translate="no" v-pre>/mcp</code>, legacy SSE is <code translate="no" v-pre>/mcp/sse</code>, and its message endpoint is <code translate="no" v-pre>/mcp/message</code>. Do not set <code translate="no" v-pre>EnableLegacySse</code> with <code translate="no" v-pre>SessionMode = Stateless</code>; it throws at startup because SSE cannot work without a shared session.</p>
+<p>Legacy SSE has a security and capacity cost: the <code translate="no" v-pre>POST /message</code> returns <code translate="no" v-pre>202 Accepted</code> before the handler runs, so a caller can queue work faster than the server completes it. Apply rate limiting and authorization to both routes, keep the legacy period short, and migrate clients to the Streamable HTTP endpoint. Moving a client is usually a change from <code translate="no" v-pre>https://host/mcp/sse</code> to <code translate="no" v-pre>https://host/mcp</code>; <code translate="no" v-pre>HttpTransportMode.AutoDetect</code> tries Streamable HTTP first and falls back to SSE if needed.</p>
+<h2 id="production-middleware-and-security">Production middleware and security</h2>
+<p>An unauthenticated MCP server exposes every registered tool to anyone who can reach the URL. The <a href="../authentication/">authentication page</a> covers JWT bearer validation, OAuth protected-resource metadata, and per-tool authorization filters. On the host itself:</p>
+<h3 id="restrict-host-names">Restrict host names</h3>
+<p>Kestrel does not validate the <code translate="no" v-pre>Host</code> header by default. Set <code translate="no" v-pre>AllowedHosts</code> to loopback values for local servers or the exact public hostnames for production. Do not use <code translate="no" v-pre>*</code> as a shortcut.</p>
+<div id="restrict-host-names-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;AllowedHosts&quot;: &quot;localhost;127.0.0.1;[::1]&quot;
+}</code></pre>
+</doc-codeblock></div>
+<p>If a reverse proxy or load balancer terminates TLS, configure forwarded headers so the scheme and host are correct before authentication or metadata generation.</p>
+<h3 id="cors-only-for-browser-clients">CORS only for browser clients</h3>
+<p>CORS is not a substitute for authentication or host filtering. If a browser application is intentionally a client, add the narrowest policy that works and apply it to <code translate="no" v-pre>MapMcp</code>:</p>
+<div id="cors-only-for-browser-clients-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var allowedOrigins = builder.Configuration.GetSection(&quot;Mcp:AllowedOrigins&quot;).Get&lt;string[]&gt;()
+    ?? [&quot;http://localhost:5173&quot;];
+
+builder.Services.AddCors(options =&gt;
+{
+    options.AddPolicy(&quot;McpBrowserClient&quot;, policy =&gt;
+    {
+        policy.WithOrigins(allowedOrigins)
+            .WithMethods(&quot;POST&quot;, &quot;GET&quot;, &quot;DELETE&quot;)
+            .WithHeaders(&quot;Content-Type&quot;, &quot;Authorization&quot;, &quot;MCP-Protocol-Version&quot;, &quot;Mcp-Session-Id&quot;)
+            .WithExposedHeaders(&quot;Mcp-Session-Id&quot;);
+    });
+});
+
+var app = builder.Build();
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapMcp(&quot;/mcp&quot;).RequireAuthorization(&quot;McpClient&quot;).RequireCors(&quot;McpBrowserClient&quot;);</code></pre>
+</doc-codeblock></div>
+<p>Allow <code translate="no" v-pre>Mcp-Session-Id</code> and <code translate="no" v-pre>Last-Event-ID</code> only when you use stateful sessions or resumability. A stateless browser client normally needs only <code translate="no" v-pre>Content-Type</code>, <code translate="no" v-pre>Authorization</code>, and <code translate="no" v-pre>MCP-Protocol-Version</code>. Call <code translate="no" v-pre>UseCors</code> before authentication and authorization.</p>
+<h3 id="health-timeouts-and-rate-limits">Health, timeouts, and rate limits</h3>
+<p>Add a separate health endpoint for container probes and keep it out of the MCP route:</p>
+<div id="health-timeouts-and-rate-limits-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok(new { status = &quot;healthy&quot; }));</code></pre>
+</doc-codeblock></div>
+<p>Apply ASP.NET Core request timeouts and rate limiting to <code translate="no" v-pre>/mcp</code> when the server is public. Use a limit that matches your plan or caller identity; a per-tenant partition works the same way as the <a href="../../aspnet-core/web-apis/rate-limiting/">rate limiting page</a>. Long-running tools should still respect the <code translate="no" v-pre>CancellationToken</code> passed to the handler.</p>
+<h3 id="observability">Observability</h3>
+<p>The SDK emits <code translate="no" v-pre>Activity</code> spans under the <code translate="no" v-pre>Experimental.ModelContextProtocol</code> source and histograms under the <code translate="no" v-pre>Experimental.ModelContextProtocol</code> meter. Tags include <code translate="no" v-pre>mcp.method.name</code>, <code translate="no" v-pre>mcp.protocol.version</code>, <code translate="no" v-pre>mcp.session.id</code>, <code translate="no" v-pre>jsonrpc.request.id</code>, and <code translate="no" v-pre>gen_ai.tool.name</code>. Tool call spans are child spans of the HTTP request when ASP.NET Core instrumentation is enabled. Add OpenTelemetry with both sources:</p>
+<div id="observability-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing =&gt; tracing
+        .AddSource(&quot;Experimental.ModelContextProtocol&quot;)
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation())
+    .WithMetrics(metrics =&gt; metrics
+        .AddMeter(&quot;Experimental.ModelContextProtocol&quot;)
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation())
+    .UseOtlpExporter();</code></pre>
+</doc-codeblock></div>
+<p>The SDK also records <code translate="no" v-pre>mcp.server.operation.duration</code> and <code translate="no" v-pre>mcp.server.session.duration</code> (and client equivalents). In stateful mode you can tag the ASP.NET Core activity with the transport session id so traces and sessions line up:</p>
+<div id="observability-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">app.MapMcp(&quot;/mcp&quot;).AddEndpointFilter(async (context, next) =&gt;
+{
+    if (context.HttpContext.Request.Headers[&quot;Mcp-Session-Id&quot;] is { Count: &gt; 0 } sessionId)
+        Activity.Current?.AddTag(&quot;mcp.transport.session.id&quot;, sessionId.ToString());
+
+    return await next(context);
+});</code></pre>
+</doc-codeblock></div>
+<p>The tag has to be added before <code translate="no" v-pre>next</code> so the tool spans inherit it. The first <code translate="no" v-pre>initialize</code> request has no session id yet.</p>
+<h3 id="filters-and-audit-logging">Filters and audit logging</h3>
+<p>Filters wrap MCP handlers, not HTTP middleware. Use a request filter to log every tool call with the authenticated user, or a message filter to inspect all raw JSON-RPC messages. Do not log raw argument values by default; they can contain tenant data. A simple call-tool filter looks like:</p>
+<div id="filters-and-audit-logging-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddMcpServer()
+    .WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateless)
+    .WithToolsFromAssembly()
+    .WithRequestFilters(filters =&gt; filters.AddCallToolFilter(next =&gt; async (context, cancellationToken) =&gt;
+    {
+        var logger = context.Services?.GetService&lt;ILogger&lt;Program&gt;&gt;();
+        logger?.LogInformation(&quot;MCP tool call from {User}&quot;, context.User?.Identity?.Name ?? &quot;anonymous&quot;);
+        return await next(context, cancellationToken);
+    }));</code></pre>
+</doc-codeblock></div>
+<p>For authorization filters that hide and reject tools per user, see <a href="../authentication/">MCP authentication</a>.</p>
+<h2 id="docker-deployment">Docker deployment</h2>
+<p>Publish a self-contained runtime image with the SDK&#x27;s container support or a multi-stage Dockerfile. Keep secrets in environment variables or the platform&#x27;s secret store, not in the image.</p>
+<div id="docker-deployment-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-docker"><code v-pre class="language-docker">FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet restore
+RUN dotnet publish -c Release -o /app/publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+ENTRYPOINT [&quot;dotnet&quot;, &quot;BillingMcp.dll&quot;]</code></pre>
+</doc-codeblock></div>
+<p>Run it with <code translate="no" v-pre>docker run --rm -p 3001:8080 -e ASPNETCORE_ENVIRONMENT=Production billing-mcp:latest</code>; clients connect to <code translate="no" v-pre>http://localhost:3001/mcp</code>. Put a readiness probe on <code translate="no" v-pre>/health</code>, not on <code translate="no" v-pre>/mcp</code>, and configure forwarded headers behind ingress. The SDK&#x27;s <a href="https://csharp.sdk.modelcontextprotocol.io/concepts/deployment/docker.html" class="outbound" target="_blank"><span>Docker deployment guide</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> covers the same pattern.</p>
+<h3 id="called-by-a-hosted-agent-service">Called by a hosted agent service</h3>
+<p>A hosted agent service is a remote client of the HTTP server, not a stdio process this host starts. It connects to the same <code translate="no" v-pre>/mcp</code> endpoint with a token from an identity provider. Treat it as a separate caller:</p>
 <ul>
-<li>TODO: A hosted agent service is a remote client of the HTTP server. It is not a stdio process this host starts.</li>
-<li>TODO: Accept a token from a service this server has registered. Reject a caller it does not know.</li>
-<li>TODO: That service can run only the tools this server published, and each argument still has to pass the server&#x27;s own checks.</li>
-<li>TODO: When the product is multi-tenant, bind the caller to one tenant. See <a href="../../../building-a-saas/06-api-development/overview/#hosted-agent-services-as-callers">Hosted agent services as callers</a>.</li>
+<li>Register the service identity and accept only tokens whose issuer, audience, and scope match this MCP server.</li>
+<li>Apply authorization filters per tool so the service can call only the tools your product published to it.</li>
+<li>Bind the service to a tenant on the server from its claims; do not trust a tenant id supplied in tool arguments.</li>
+<li>Apply per-service rate limits and audit its tool calls like any other tenant request.</li>
 </ul>
-<h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
+<p>See <a href="../authentication/">MCP authentication</a> for the JWT and policy setup and <a href="../../../building-a-saas/06-api-development/overview/#hosted-agent-services-as-callers">Hosted agent services as callers</a> for the product boundary.</p>
+<h2 id="complete-http-server-sample">Complete HTTP server sample</h2>
+<p>The sample below is the full server used throughout this section. It combines:</p>
+<ul>
+<li>Streamable HTTP at <code translate="no" v-pre>/mcp</code> and legacy SSE at <code translate="no" v-pre>/mcp/sse</code> and <code translate="no" v-pre>/mcp/message</code> for older clients.</li>
+<li>A singleton product catalogue and a resource-subscription store.</li>
+<li>Tools with structured output, a tool error, a long-running tool with progress notifications, and a mutating tool that notifies resource subscribers.</li>
+<li>A direct resource, a resource template with argument completions, and a prompt with argument completions.</li>
+<li>A health endpoint at <code translate="no" v-pre>/health</code>.</li>
+</ul>
+<p>It is a file-based app, so <code translate="no" v-pre>#:property PublishAot=false</code> keeps reflection-based tool schema generation available. A native AOT deployment can instead provide source-generated JSON metadata for the tool and resource types.</p>
+<p>Save it as <code translate="no" v-pre>mcp-server.cs</code> and run:</p>
+<div id="complete-http-server-sample-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet run mcp-server.cs</code></pre>
+</doc-codeblock></div>
+<p>The server listens on <code translate="no" v-pre>http://127.0.0.1:5190</code>. The <a href="../testing/">testing page</a> shows the MCP Inspector, CLI, and C# client commands that exercise it.</p>
+<div id="complete-http-server-sample-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:property PublishAot=false
+#:sdk Microsoft.NET.Sdk.Web
+#:package ModelContextProtocol.AspNetCore@2.5.0
+
+using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol;
+using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+// PublishAot=false keeps reflection-based MCP schema generation working in a file-based app.
+// A full-featured HTTP MCP server (Streamable HTTP + optional legacy SSE).
+// Save as mcp-server.cs and run: dotnet run mcp-server.cs
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls(&quot;http://127.0.0.1:5190&quot;);
+builder.Logging.SetMinimumLevel(LogLevel.Information);
+
+builder.Services.AddSingleton&lt;IProductCatalog, InMemoryProductCatalog&gt;();
+builder.Services.AddSingleton&lt;ResourceSubscriptions&gt;();
+
+builder.Services
+    .AddMcpServer(options =&gt;
+    {
+        options.ServerInfo = new Implementation
+        {
+            Name = &quot;BillingMcp&quot;,
+            Version = &quot;1.0.0&quot;
+        };
+    })
+    .WithHttpTransport(options =&gt;
+    {
+        // Stateful sessions are required for legacy SSE and resource subscriptions.
+        // New deployments should prefer Stateless unless they need these features.
+        options.SessionMode = HttpServerSessionMode.Stateful;
+#pragma warning disable MCP9004 // EnableLegacySse is obsolete by design; opt in only for legacy clients.
+        options.EnableLegacySse = true;
+#pragma warning restore MCP9004
+    })
+    .WithTools&lt;ProductTools&gt;()
+    .WithResources&lt;BillingResources&gt;()
+    .WithPrompts&lt;BillingPrompts&gt;()
+    .WithSubscribeToResourcesHandler(async (context, cancellationToken) =&gt;
+    {
+        if (context.Params.Uri is { Length: &gt; 0 } uri)
+            context.Services!.GetRequiredService&lt;ResourceSubscriptions&gt;().Subscribe(context.Server, uri);
+        return new EmptyResult();
+    })
+    .WithUnsubscribeFromResourcesHandler(async (context, cancellationToken) =&gt;
+    {
+        if (context.Params.Uri is { Length: &gt; 0 } uri)
+            context.Services!.GetRequiredService&lt;ResourceSubscriptions&gt;().Unsubscribe(context.Server, uri);
+        return new EmptyResult();
+    });
+
+var app = builder.Build();
+app.MapMcp(&quot;/mcp&quot;);
+app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok(new { status = &quot;ok&quot;, server = &quot;BillingMcp&quot; }));
+app.Run();
+
+public sealed record Product(string Sku, string Name, decimal Price, int Stock);
+
+public interface IProductCatalog
+{
+    IReadOnlyList&lt;Product&gt; Search(string? query, int limit);
+    Product? Get(string sku);
+    Product Restock(string sku, int quantity);
+}
+
+public sealed class InMemoryProductCatalog : IProductCatalog
+{
+    private readonly Lock _gate = new();
+    private readonly List&lt;Product&gt; _products =
+    [
+        new(&quot;KBD-001&quot;, &quot;Wireless Mechanical Keyboard&quot;, 89.99m, 142),
+        new(&quot;MSE-002&quot;, &quot;Ergonomic Optical Mouse&quot;, 44.99m, 234),
+        new(&quot;HUB-003&quot;, &quot;7-Port USB-C Hub&quot;, 34.99m, 89),
+        new(&quot;DSK-004&quot;, &quot;Anti-Fatigue Standing Mat&quot;, 49.99m, 67)
+    ];
+
+    public IReadOnlyList&lt;Product&gt; Search(string? query, int limit)
+    {
+        lock (_gate)
+        {
+            IEnumerable&lt;Product&gt; matches = _products;
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                matches = matches.Where(p =&gt;
+                    p.Sku.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    p.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return matches.Take(Math.Clamp(limit, 1, 20)).ToArray();
+        }
+    }
+
+    public Product? Get(string sku)
+    {
+        lock (_gate)
+            return _products.FirstOrDefault(p =&gt; p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public Product Restock(string sku, int quantity)
+    {
+        if (quantity &lt;= 0)
+            throw new McpException(&quot;Quantity must be greater than zero.&quot;);
+
+        lock (_gate)
+        {
+            var index = _products.FindIndex(p =&gt; p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+            if (index &lt; 0)
+                throw new McpException($&quot;Product '{sku}' was not found.&quot;);
+
+            var updated = _products[index] with { Stock = _products[index].Stock + quantity };
+            _products[index] = updated;
+            return updated;
+        }
+    }
+}
+
+public sealed class ResourceSubscriptions
+{
+    private readonly ConcurrentDictionary&lt;string, ConcurrentDictionary&lt;string, McpServer&gt;&gt; _subscriptions = new();
+
+    public void Subscribe(McpServer server, string uri)
+    {
+        var session = _subscriptions.GetOrAdd(server.SessionId ?? &quot;default&quot;, _ =&gt; new());
+        session[uri] = server;
+    }
+
+    public void Unsubscribe(McpServer server, string uri)
+    {
+        if (_subscriptions.TryGetValue(server.SessionId ?? &quot;default&quot;, out var session))
+            session.TryRemove(uri, out _);
+    }
+
+    public IReadOnlyList&lt;McpServer&gt; Subscribers(string uri) =&gt;
+        _subscriptions.Values
+            .Where(session =&gt; session.ContainsKey(uri))
+            .Select(session =&gt; session[uri])
+            .Distinct()
+            .ToArray();
+}
+
+[McpServerToolType]
+public sealed class ProductTools(IProductCatalog catalog, ResourceSubscriptions subscriptions)
+{
+    [McpServerTool(Name = &quot;search_products&quot;, UseStructuredContent = true)]
+    [Description(&quot;Search the product catalogue by SKU or name. Returns up to limit matching products. Use get_product to fetch one product by exact SKU.&quot;)]
+    public Product[] SearchProducts(
+        [Description(&quot;Keyword matched against SKU and name. Use an empty string to list products.&quot;)] string query = &quot;&quot;,
+        [Description(&quot;Maximum number of products to return, from 1 to 20.&quot;)] int limit = 5) =&gt;
+        [.. catalog.Search(query, limit)];
+
+    [McpServerTool(Name = &quot;get_product&quot;, UseStructuredContent = true)]
+    [Description(&quot;Return one product by its exact SKU code.&quot;)]
+    public Product GetProduct(
+        [Description(&quot;Exact SKU code, for example KBD-001.&quot;)] string sku) =&gt;
+        catalog.Get(sku) ?? throw new McpException($&quot;Product '{sku}' was not found. Use search_products to find a valid SKU.&quot;);
+
+    [McpServerTool(Name = &quot;restock_product&quot;)]
+    [Description(&quot;Add stock to a product and notify clients subscribed to its resource.&quot;)]
+    public async Task&lt;string&gt; RestockProduct(
+        [Description(&quot;Exact SKU code, for example KBD-001.&quot;)] string sku,
+        [Description(&quot;Number of units to add to stock.&quot;)] int quantity,
+        CancellationToken cancellationToken = default)
+    {
+        var updated = catalog.Restock(sku, quantity);
+        var uri = $&quot;billing://products/{updated.Sku}&quot;;
+
+        foreach (var subscriber in subscriptions.Subscribers(uri))
+        {
+            await subscriber.SendNotificationAsync(
+                NotificationMethods.ResourceUpdatedNotification,
+                new ResourceUpdatedNotificationParams { Uri = uri },
+                cancellationToken: cancellationToken);
+        }
+
+        return $&quot;Restocked {updated.Sku} to {updated.Stock} units.&quot;;
+    }
+
+    [McpServerTool(Name = &quot;run_inventory_sync&quot;)]
+    [Description(&quot;Simulate a long-running inventory sync and report progress to the client.&quot;)]
+    public static async Task&lt;string&gt; RunInventorySync(
+        McpServer server,
+        RequestContext&lt;CallToolRequestParams&gt; context,
+        [Description(&quot;Number of steps to run.&quot;)] int steps = 3,
+        CancellationToken cancellationToken = default)
+    {
+        steps = Math.Clamp(steps, 1, 10);
+        var progressToken = context.Params?.ProgressToken;
+
+        for (var i = 1; i &lt;= steps; i++)
+        {
+            await Task.Delay(150, cancellationToken);
+            if (progressToken is not null)
+            {
+                await server.SendNotificationAsync(
+                    &quot;notifications/progress&quot;,
+                    new ProgressNotificationParams
+                    {
+                        ProgressToken = progressToken.Value,
+                        Progress = new ProgressNotificationValue
+                        {
+                            Progress = i,
+                            Total = steps,
+                            Message = $&quot;Synced step {i} of {steps}.&quot;
+                        }
+                    },
+                    cancellationToken: cancellationToken);
+            }
+        }
+
+        return $&quot;Inventory sync completed in {steps} steps.&quot;;
+    }
+}
+
+[McpServerResourceType]
+public sealed class BillingResources(IProductCatalog catalog)
+{
+    [McpServerResource(
+        UriTemplate = &quot;billing://catalog/guidelines&quot;,
+        Name = &quot;Catalog guidelines&quot;,
+        MimeType = &quot;text/plain&quot;)]
+    [Description(&quot;The billing catalogue usage guidelines.&quot;)]
+    public string GetGuidelines() =&gt;
+        &quot;SKUs are case-insensitive. Search before fetching by SKU. Restocking is additive and audited.&quot;;
+
+    [McpServerResource(
+        UriTemplate = &quot;billing://products/{sku}&quot;,
+        Name = &quot;Product resource&quot;,
+        MimeType = &quot;application/json&quot;)]
+    [Description(&quot;A product by SKU. Clients can subscribe to receive notifications when stock changes.&quot;)]
+    public TextResourceContents GetProductResource(
+        [AllowedValues(&quot;KBD-001&quot;, &quot;MSE-002&quot;, &quot;HUB-003&quot;, &quot;DSK-004&quot;)] string sku)
+    {
+        var product = catalog.Get(sku) ?? throw new McpException($&quot;Product '{sku}' was not found.&quot;);
+        return new TextResourceContents
+        {
+            Uri = $&quot;billing://products/{product.Sku}&quot;,
+            MimeType = &quot;application/json&quot;,
+            Text = System.Text.Json.JsonSerializer.Serialize(product, McpJsonUtilities.DefaultOptions)
+        };
+    }
+}
+
+[McpServerPromptType]
+public sealed class BillingPrompts
+{
+    [McpServerPrompt(Name = &quot;draft_customer_reply&quot;)]
+    [Description(&quot;Draft a reply about a billing or catalogue issue.&quot;)]
+    public static ChatMessage DraftCustomerReply(
+        [Description(&quot;Tone of the reply.&quot;)]
+        [AllowedValues(&quot;friendly&quot;, &quot;formal&quot;, &quot;concise&quot;)] string tone,
+        [Description(&quot;The customer's issue.&quot;)] string issue) =&gt;
+        new(ChatRole.User, $&quot;Draft a {tone} customer support reply for this issue:\n\n{issue}&quot;);
+}</code></pre>
+</doc-codeblock></div>
 <h2 id="related">Related</h2>
 <ul>
+<li><a href="../overview/">MCP overview</a></li>
+<li><a href="../tools-resources-and-prompts/">Tools, resources, and prompts</a></li>
+<li><a href="../authentication/">MCP authentication</a></li>
+<li><a href="../testing/">Testing an MCP server</a></li>
 <li><a href="../../platform/generic-host/">Generic host</a></li>
-<li><a href="../../testing/project-setup/">TUnit project setup</a></li>
 <li><a href="../../../building-a-saas/06-api-development/overview/">Building a SaaS: API Development</a> - A tenant MCP endpoint called by a hosted agent service</li>
 </ul>
 <hr>
@@ -205,6 +694,16 @@
                 <span class="card-compact-title">Learning Path</span>
             </div>
             <p class="card-compact-description">A roadmap through the material based on your experience level. Most pages are outlines. Each one will grow a C# sample, with a companion .cs file when the sample is longer than about 30 lines.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/authentication/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">MCP Authentication</span>
+            </div>
+            <p class="card-compact-description">A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.</p>
         </div>
     </a>
 </div>
@@ -224,7 +723,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">MCP Servers</span>
             </div>
-            <p class="card-compact-description">A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.</p>
+            <p class="card-compact-description">A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
         </div>
     </a>
 </div>
@@ -239,12 +738,22 @@
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/csharp/mcp/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing an MCP Server</span>
+            </div>
+            <p class="card-compact-description">MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/csharp/mcp/tools-resources-and-prompts/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
                 <span class="card-compact-title">Tools, Resources, and Prompts</span>
             </div>
-            <p class="card-compact-description">Tools do something. Resources are data the model can read. Prompts are reusable instructions.</p>
+            <p class="card-compact-description">MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.</p>
         </div>
     </a>
 </div>
@@ -316,6 +825,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "Hosting an MCP Server", level: 3, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/hosting.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Hosting an MCP Server", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/hosting.md" }</script>
 </body>
 </html>

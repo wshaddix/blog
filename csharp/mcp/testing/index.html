@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>Testing an MCP Server</title>
+    <meta name="title" content="Testing an MCP Server">
+    <meta name="description" content="MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://wshaddix.com/csharp/mcp/testing/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://wshaddix.com/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wshaddix.com/csharp/mcp/testing/">
+    <meta property="og:title" content="Testing an MCP Server">
+    <meta property="og:description" content="MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.">
+    <meta property="og:site_name" content="Wes Shaddix">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://wshaddix.com/csharp/mcp/testing/">
+    <meta name="twitter:title" content="Testing an MCP Server">
+    <meta name="twitter:description" content="MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.">
+
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://wshaddix.com/csharp/mcp/testing.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://wshaddix.com/" class="flex items-center leading-snug text-2xl">
+                        <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Wes Shaddix</span>
+                    </a>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                </svg>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                </svg>
+                                <span>Blog</span>
+                            </a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                        </svg>
+                                        <span>Home</span>
+                                    </a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                        </svg>
+                                        <span>Blog</span>
+                                    </a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="testing-an-mcp-server">Testing an MCP Server</h1>
+<p>MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.</p>
+<h2 id="mcp-inspector">MCP Inspector</h2>
+<p><a href="https://github.com/modelcontextprotocol/inspector" class="outbound" target="_blank"><span>MCP Inspector</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> is the official free tool for testing MCP servers. It runs from Node.js with <code translate="no" v-pre>npx</code>, needs no installation, and supports stdio, Streamable HTTP, and legacy SSE. Version 2.21 has a web UI, a terminal UI, and a CLI.</p>
+<p>Start the sample server from the <a href="../hosting/#complete-http-server-sample">hosting page</a>:</p>
+<div id="mcp-inspector-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet run mcp-server.cs</code></pre>
+</doc-codeblock></div>
+<p>In another terminal, launch the web UI for the Streamable HTTP endpoint:</p>
+<div id="mcp-inspector-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --web \
+  --transport http \
+  --server-url http://127.0.0.1:5190/mcp</code></pre>
+</doc-codeblock></div>
+<p>The UI opens at <code translate="no" v-pre>http://127.0.0.1:6274</code> (set <code translate="no" v-pre>CLIENT_PORT</code> to change it). Click <strong>Connect</strong> or use the pre-filled server details, then open the <strong>Tools</strong>, <strong>Resources</strong>, and <strong>Prompts</strong> tabs. You can call <code translate="no" v-pre>get_product</code> with <code translate="no" v-pre>KBD-001</code>, read <code translate="no" v-pre>billing://products/KBD-001</code>, run <code translate="no" v-pre>draft_customer_reply</code>, and watch <code translate="no" v-pre>run_inventory_sync</code> report progress.</p>
+<p>To test the legacy SSE transport, point the same UI at its endpoint:</p>
+<div id="mcp-inspector-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --web \
+  --transport sse \
+  --server-url http://127.0.0.1:5190/mcp/sse</code></pre>
+</doc-codeblock></div>
+<p>For an authenticated server, pass a header from the command line:</p>
+<div id="mcp-inspector-code-4" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --web \
+  --transport http \
+  --server-url http://127.0.0.1:5191/mcp \
+  --header &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
+</doc-codeblock></div>
+<p>You can also paste the header in the UI&#x27;s <strong>Authentication / Headers</strong> section. Use the <a href="../authentication/">authentication page</a> to get a local development token.</p>
+<h2 id="inspector-cli">Inspector CLI</h2>
+<p><code translate="no" v-pre>--cli</code> prints JSON and is convenient for quick checks, scripts, and CI smoke tests. These commands were run against the sample server.</p>
+<p>List tools:</p>
+<div id="inspector-cli-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method tools/list</code></pre>
+</doc-codeblock></div>
+<p>List resources, resource templates, and prompts:</p>
+<div id="inspector-cli-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method resources/list
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method resources/templates/list
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method prompts/list</code></pre>
+</doc-codeblock></div>
+<p>Call a tool and read a resource by URI:</p>
+<div id="inspector-cli-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp \
+  --method tools/call --tool-name get_product --tool-arg sku=KBD-001
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp \
+  --method resources/read --uri billing://products/KBD-001
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp \
+  --method prompts/get --prompt-name draft_customer_reply \
+  --prompt-args tone=friendly issue=&quot;Damaged keyboard&quot;</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>get_product</code> returns both text content and <code translate="no" v-pre>structuredContent</code>:</p>
+<div id="inspector-cli-code-4" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;content&quot;: [
+    { &quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;{\&quot;sku\&quot;:\&quot;KBD-001\&quot;,\&quot;name\&quot;:\&quot;Wireless Mechanical Keyboard\&quot;,\&quot;price\&quot;:89.99,\&quot;stock\&quot;:142}&quot; }
+  ],
+  &quot;structuredContent&quot;: {
+    &quot;sku&quot;: &quot;KBD-001&quot;,
+    &quot;name&quot;: &quot;Wireless Mechanical Keyboard&quot;,
+    &quot;price&quot;: 89.99,
+    &quot;stock&quot;: 142
+  }
+}</code></pre>
+</doc-codeblock></div>
+<p>A tool error is a successful JSON-RPC response with <code translate="no" v-pre>isError: true</code>:</p>
+<div id="inspector-cli-code-5" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp \
+  --method tools/call --tool-name get_product --tool-arg sku=BAD-999</code></pre>
+</doc-codeblock></div>
+<p>The body contains <code translate="no" v-pre>&quot;isError&quot;: true</code> and the <code translate="no" v-pre>McpException</code> message. The CLI exits non-zero when a tool returns an error, which is useful in a smoke check.</p>
+<p>Check the legacy SSE endpoint:</p>
+<div id="inspector-cli-code-6" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport sse \
+  --server-url http://127.0.0.1:5190/mcp/sse --method tools/list</code></pre>
+</doc-codeblock></div>
+<p>Check the tool schemas for portability problems with <code translate="no" v-pre>--strict</code>:</p>
+<div id="inspector-cli-code-7" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5190/mcp --method tools/list --strict</code></pre>
+</doc-codeblock></div>
+<h2 id="testing-a-protected-server">Testing a protected server</h2>
+<p>Start <code translate="no" v-pre>mcp-auth-server.cs</code> from the <a href="../authentication/">authentication page</a>, then get a development token:</p>
+<div id="testing-a-protected-server-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">TOKEN=$(curl -s -X POST http://127.0.0.1:5191/auth/dev-token \
+  -H 'Content-Type: application/json' -d '{&quot;username&quot;:&quot;ada&quot;}' \
+  | python3 -c &quot;import sys,json; print(json.load(sys.stdin)['token'])&quot;)</code></pre>
+</doc-codeblock></div>
+<p>Call a tool and list the tools with the token:</p>
+<div id="testing-a-protected-server-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5191/mcp \
+  --header &quot;Authorization: Bearer $TOKEN&quot; \
+  --method tools/call --tool-name whoami
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5191/mcp \
+  --header &quot;Authorization: Bearer $TOKEN&quot; --method tools/list</code></pre>
+</doc-codeblock></div>
+<p>Ada sees <code translate="no" v-pre>whoami</code>, <code translate="no" v-pre>search_products</code>, and <code translate="no" v-pre>restock_product</code> because she has the <code translate="no" v-pre>admin</code> role. Bob sees only <code translate="no" v-pre>whoami</code> and <code translate="no" v-pre>search_products</code>; calling <code translate="no" v-pre>restock_product</code> directly returns a tool-not-found / forbidden error. Without the <code translate="no" v-pre>Authorization</code> header, the endpoint returns <code translate="no" v-pre>401 Unauthorized</code>. The metadata endpoint is public:</p>
+<div id="testing-a-protected-server-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">curl -s http://127.0.0.1:5191/.well-known/oauth-protected-resource</code></pre>
+</doc-codeblock></div>
+<h2 id="testing-from-c">Testing from C#</h2>
+<p>An <code translate="no" v-pre>McpClient</code> test checks the same contract as Inspector without a browser. It can assert request shapes, structured content, error flags, progress notifications, completion values, and resource subscriptions. Start <code translate="no" v-pre>mcp-server.cs</code>, then run this self-checking client:</p>
+<div id="testing-from-c-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk
+#:property PublishAot=false
+#:package ModelContextProtocol@2.5.0
+
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+// PublishAot=false keeps reflection-based MCP schema generation working in a file-based app.
+// A self-checking MCP client for the sample server at http://127.0.0.1:5190/mcp.
+// Save as mcp-client.cs and run after starting mcp-server.cs: dotnet run mcp-client.cs
+
+var transport = new HttpClientTransport(new HttpClientTransportOptions
+{
+    Endpoint = new Uri(&quot;http://127.0.0.1:5190/mcp&quot;),
+    TransportMode = HttpTransportMode.StreamableHttp
+});
+
+await using var client = await McpClient.CreateAsync(transport);
+
+var tools = await client.ListToolsAsync();
+if (!tools.Any(t =&gt; t.Name == &quot;search_products&quot;) || !tools.Any(t =&gt; t.Name == &quot;get_product&quot;))
+    throw new InvalidOperationException(&quot;Expected product tools were not listed.&quot;);
+
+var found = await client.CallToolAsync(&quot;get_product&quot;, new Dictionary&lt;string, object?&gt; { [&quot;sku&quot;] = &quot;KBD-001&quot; });
+if (found.IsError == true || found.StructuredContent is not { ValueKind: JsonValueKind.Object } structured ||
+    structured.GetProperty(&quot;sku&quot;).GetString() != &quot;KBD-001&quot;)
+    throw new InvalidOperationException(&quot;get_product did not return structured product content.&quot;);
+
+var missing = await client.CallToolAsync(&quot;get_product&quot;, new Dictionary&lt;string, object?&gt; { [&quot;sku&quot;] = &quot;BAD-999&quot; });
+if (missing.IsError != true)
+    throw new InvalidOperationException(&quot;A missing SKU should return a tool error.&quot;);
+
+var progressValues = new List&lt;ProgressNotificationValue&gt;();
+var sync = await client.CallToolAsync(
+    &quot;run_inventory_sync&quot;,
+    new Dictionary&lt;string, object?&gt; { [&quot;steps&quot;] = 2 },
+    progress: new SynchronousProgress(progressValues.Add));
+if (progressValues.Count == 0 || sync.IsError == true)
+    throw new InvalidOperationException(&quot;The long-running tool did not report progress.&quot;);
+
+var guidelines = await client.ReadResourceAsync(&quot;billing://catalog/guidelines&quot;);
+if (!guidelines.Contents.OfType&lt;TextResourceContents&gt;().Any(t =&gt; t.Text.Contains(&quot;SKUs are case-insensitive&quot;)))
+    throw new InvalidOperationException(&quot;The direct resource did not return its text.&quot;);
+
+var templates = await client.ListResourceTemplatesAsync();
+if (!templates.Any(t =&gt; t.UriTemplate == &quot;billing://products/{sku}&quot;))
+    throw new InvalidOperationException(&quot;The product resource template was not listed.&quot;);
+
+var productResource = await client.ReadResourceAsync(&quot;billing://products/KBD-001&quot;);
+if (!productResource.Contents.OfType&lt;TextResourceContents&gt;().Any(t =&gt; t.Text.Contains(&quot;KBD-001&quot;)))
+    throw new InvalidOperationException(&quot;The template resource did not return the product.&quot;);
+
+var prompts = await client.ListPromptsAsync();
+if (!prompts.Any(p =&gt; p.Name == &quot;draft_customer_reply&quot;))
+    throw new InvalidOperationException(&quot;The prompt was not listed.&quot;);
+
+var prompt = await client.GetPromptAsync(
+    &quot;draft_customer_reply&quot;,
+    new Dictionary&lt;string, object?&gt; { [&quot;tone&quot;] = &quot;friendly&quot;, [&quot;issue&quot;] = &quot;Damaged keyboard&quot; });
+if (!prompt.Messages.Any(m =&gt; m.Content is TextContentBlock { Text: var text } &amp;&amp; text.Contains(&quot;Damaged keyboard&quot;)))
+    throw new InvalidOperationException(&quot;The prompt did not include the issue.&quot;);
+
+var promptCompletions = await client.CompleteAsync(
+    new PromptReference { Name = &quot;draft_customer_reply&quot; },
+    argumentName: &quot;tone&quot;,
+    argumentValue: &quot;fr&quot;);
+if (!promptCompletions.Completion.Values.Contains(&quot;friendly&quot;))
+    throw new InvalidOperationException(&quot;Prompt argument completions did not include friendly.&quot;);
+
+var resourceCompletions = await client.CompleteAsync(
+    new ResourceTemplateReference { Uri = &quot;billing://products/{sku}&quot; },
+    argumentName: &quot;sku&quot;,
+    argumentValue: &quot;KBD&quot;);
+if (!resourceCompletions.Completion.Values.Contains(&quot;KBD-001&quot;))
+    throw new InvalidOperationException(&quot;Resource template completions did not include KBD-001.&quot;);
+
+var resourceUri = &quot;billing://products/KBD-001&quot;;
+var notification = new TaskCompletionSource&lt;ResourceUpdatedNotificationParams&gt;(TaskCreationOptions.RunContinuationsAsynchronously);
+await using var subscription = await client.SubscribeToResourceAsync(
+    resourceUri,
+    (update, cancellationToken) =&gt;
+    {
+        notification.TrySetResult(update);
+        return default;
+    });
+
+var restock = await client.CallToolAsync(
+    &quot;restock_product&quot;,
+    new Dictionary&lt;string, object?&gt; { [&quot;sku&quot;] = &quot;KBD-001&quot;, [&quot;quantity&quot;] = 3 });
+if (restock.IsError == true)
+    throw new InvalidOperationException(&quot;restock_product failed.&quot;);
+
+var update = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5));
+if (update.Uri != resourceUri)
+    throw new InvalidOperationException(&quot;The resource update notification had the wrong URI.&quot;);
+
+var sseTransport = new HttpClientTransport(new HttpClientTransportOptions
+{
+    Endpoint = new Uri(&quot;http://127.0.0.1:5190/mcp/sse&quot;),
+    TransportMode = HttpTransportMode.Sse
+});
+await using var sseClient = await McpClient.CreateAsync(sseTransport);
+var sseTools = await sseClient.ListToolsAsync();
+if (!sseTools.Any(t =&gt; t.Name == &quot;get_product&quot;))
+    throw new InvalidOperationException(&quot;Legacy SSE did not expose the tools.&quot;);
+
+Console.WriteLine($&quot;mcp client sample passed with {tools.Count} tools, {templates.Count} template(s), and {progressValues.Count} progress update(s)&quot;);
+
+sealed class SynchronousProgress(Action&lt;ProgressNotificationValue&gt; report) : IProgress&lt;ProgressNotificationValue&gt;
+{
+    public void Report(ProgressNotificationValue value) =&gt; report(value);
+}</code></pre>
+</doc-codeblock></div>
+<div id="testing-from-c-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">mcp client sample passed with 4 tools, 1 template(s), and 2 progress update(s)</code></pre>
+</doc-codeblock></div>
+<p>The client verifies:</p>
+<ul>
+<li><code translate="no" v-pre>tools/list</code> returns the expected four tools</li>
+<li><code translate="no" v-pre>get_product</code> returns <code translate="no" v-pre>structuredContent</code> and a missing SKU returns <code translate="no" v-pre>IsError = true</code></li>
+<li><code translate="no" v-pre>run_inventory_sync</code> sends progress through <code translate="no" v-pre>IProgress&lt;ProgressNotificationValue&gt;</code></li>
+<li>direct and template resources can be listed, read, and completed</li>
+<li>the prompt can be listed and retrieved with arguments</li>
+<li>subscribing to a resource receives the notification from <code translate="no" v-pre>restock_product</code></li>
+<li>the legacy SSE endpoint exposes the same tools</li>
+</ul>
+<h2 id="using-a-client-such-as-vs-code-or-copilot">Using a client such as VS Code or Copilot</h2>
+<p>VS Code, GitHub Copilot Agent mode, Cursor, and Claude Desktop can launch or connect to MCP servers. The configuration is small:</p>
+<div id="using-a-client-such-as-vs-code-or-copilot-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;servers&quot;: {
+    &quot;billing-mcp&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:5190/mcp&quot;
+    }
+  }
+}</code></pre>
+</doc-codeblock></div>
+<p>Save that as <code translate="no" v-pre>.vscode/mcp.json</code> in the workspace for VS Code. For a local stdio server, use a command and arguments instead:</p>
+<div id="using-a-client-such-as-vs-code-or-copilot-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;servers&quot;: {
+    &quot;billing-mcp-stdio&quot;: {
+      &quot;type&quot;: &quot;stdio&quot;,
+      &quot;command&quot;: &quot;dotnet&quot;,
+      &quot;args&quot;: [ &quot;run&quot;, &quot;path/to/mcp-server.cs&quot; ]
+    }
+  }
+}</code></pre>
+</doc-codeblock></div>
+<p>Use an absolute path or a <code translate="no" v-pre>.csproj</code> path that exists on the machine where the client starts the process. For an authenticated HTTP server, provide an <code translate="no" v-pre>Authorization</code> header with a token the client obtained from your identity provider; do not paste a long-lived secret into a committed <code translate="no" v-pre>mcp.json</code>.</p>
+<p>The exact JSON key names vary slightly by host version. If a host cannot connect, use MCP Inspector with the same transport and URL first; that separates a server problem from a host configuration problem.</p>
+<h2 id="automated-tests-in-c">Automated tests in C#</h2>
+<h3 id="in-memory-transport">In-memory transport</h3>
+<p>For unit tests, connect a server and client with <code translate="no" v-pre>StreamServerTransport</code> and <code translate="no" v-pre>StreamClientTransport</code> over <code translate="no" v-pre>System.IO.Pipelines</code>. No port, HTTP listener, or subprocess is involved:</p>
+<div id="in-memory-transport-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using System.IO.Pipelines;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+Pipe clientToServer = new(), serverToClient = new();
+
+await using var server = McpServer.Create(
+    new StreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream()),
+    new McpServerOptions
+    {
+        ToolCollection = [McpServerTool.Create((string message) =&gt; $&quot;Echo: {message}&quot;, new() { Name = &quot;echo&quot; })]
+    });
+_ = server.RunAsync();
+
+await using var client = await McpClient.CreateAsync(
+    new StreamClientTransport(clientToServer.Writer.AsStream(), serverToClient.Reader.AsStream()));
+
+var result = await client.CallToolAsync(&quot;echo&quot;, new Dictionary&lt;string, object?&gt; { [&quot;message&quot;] = &quot;Hello&quot; });
+var text = result.Content.OfType&lt;TextContentBlock&gt;().Single().Text;
+// Assert.That(text).IsEqualTo(&quot;Echo: Hello&quot;);</code></pre>
+</doc-codeblock></div>
+<p>The in-memory transport is single-session, so server-to-client features such as sampling and elicitation can also be tested without a network.</p>
+<h3 id="aspnet-core-integration-test">ASP.NET Core integration test</h3>
+<p>Boot the real ASP.NET Core app in process and give the MCP client the factory&#x27;s <code translate="no" v-pre>HttpClient</code>. In this repo&#x27;s test projects use the TUnit <code translate="no" v-pre>TestWebApplicationFactory&lt;Program&gt;</code> described on <a href="../../testing/webapplicationfactory/">ASP.NET Core tests</a>; the official SDK sample uses the same pattern with <code translate="no" v-pre>WebApplicationFactory&lt;Program&gt;</code>:</p>
+<div id="aspnet-core-integration-test-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using ModelContextProtocol.Client;
+
+using HttpClient httpClient = factory.CreateClient();
+
+await using var transport = new HttpClientTransport(
+    new HttpClientTransportOptions
+    {
+        Endpoint = new Uri(httpClient.BaseAddress!, &quot;/mcp&quot;),
+        TransportMode = HttpTransportMode.StreamableHttp,
+    },
+    httpClient);
+
+await using var client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
+
+var result = await client.CallToolAsync(
+    &quot;echo&quot;,
+    new Dictionary&lt;string, object?&gt; { [&quot;message&quot;] = &quot;Hello MCP&quot; },
+    cancellationToken: cancellationToken);
+
+await Assert.That(result.Content.OfType&lt;TextContentBlock&gt;().Single().Text)
+    .IsEqualTo(&quot;Echo: Hello MCP&quot;);</code></pre>
+</doc-codeblock></div>
+<p>Expose the top-level entry point with <code translate="no" v-pre>public partial class Program;</code> in the server project so the factory can reference it. Pass the factory&#x27;s <code translate="no" v-pre>HttpClient</code> into <code translate="no" v-pre>HttpClientTransport</code>; creating a new <code translate="no" v-pre>HttpClient</code> would try to reach a real port instead of the in-memory test server.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<retype-table copy-text="| Symptom | Check |
+| --- | --- |
+| Client hangs on initialize with stdio | Server logs are being written to stdout. Send logging to stderr. |
+| `401 Unauthorized` on HTTP | Token missing, expired, wrong audience/issuer, or wrong scheme. Use the Inspector header field. |
+| All tools absent for an authenticated user | Authorization filters removed them, or the token claims use different names. Check `MapInboundClaims` and claim types. |
+| `404` on `/sse` | Legacy SSE is disabled by default in SDK 2.x. Enable it only for old clients, with stateful mode. |
+| `404 Session not found` | Stateful session expired or the load balancer routed to another instance. Use stateless mode or session affinity. |
+| Browser CORS error | Add a restrictive CORS policy to `MapMcp`; CORS is separate from host filtering and authentication. |
+| Inspector will not start | Node.js is missing or too old for the installed Inspector version. Run `node --version` and use a current LTS release. |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client hangs on initialize with stdio</td>
+<td>Server logs are being written to stdout. Send logging to stderr.</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>401 Unauthorized</code> on HTTP</td>
+<td>Token missing, expired, wrong audience/issuer, or wrong scheme. Use the Inspector header field.</td>
+</tr>
+<tr>
+<td>All tools absent for an authenticated user</td>
+<td>Authorization filters removed them, or the token claims use different names. Check <code translate="no" v-pre>MapInboundClaims</code> and claim types.</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>404</code> on <code translate="no" v-pre>/sse</code></td>
+<td>Legacy SSE is disabled by default in SDK 2.x. Enable it only for old clients, with stateful mode.</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>404 Session not found</code></td>
+<td>Stateful session expired or the load balancer routed to another instance. Use stateless mode or session affinity.</td>
+</tr>
+<tr>
+<td>Browser CORS error</td>
+<td>Add a restrictive CORS policy to <code translate="no" v-pre>MapMcp</code>; CORS is separate from host filtering and authentication.</td>
+</tr>
+<tr>
+<td>Inspector will not start</td>
+<td>Node.js is missing or too old for the installed Inspector version. Run <code translate="no" v-pre>node --version</code> and use a current LTS release.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="../overview/">MCP overview</a></li>
+<li><a href="../hosting/">Hosting an MCP server</a></li>
+<li><a href="../authentication/">MCP authentication</a></li>
+<li><a href="../tools-resources-and-prompts/">Tools, resources, and prompts</a></li>
+<li><a href="../../testing/webapplicationfactory/">ASP.NET Core tests</a></li>
+<li><a href="https://github.com/modelcontextprotocol/inspector" class="outbound" target="_blank"><span>MCP Inspector</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
+</ul>
+<hr>
+<p><strong>Next:</strong> <a href="../overview/">MCP Servers</a></p>
+<div id="retype-backlinks">
+    <h2>See also</h2>
+<div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/csharp/mcp/hosting/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Hosting an MCP Server</span>
+            </div>
+            <p class="card-compact-description">The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/getting-started/learning-path/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Learning Path</span>
+            </div>
+            <p class="card-compact-description">A roadmap through the material based on your experience level. Most pages are outlines. Each one will grow a C# sample, with a companion .cs file when the sample is longer than about 30 lines.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/authentication/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">MCP Authentication</span>
+            </div>
+            <p class="card-compact-description">A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/clients-and-agents/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">MCP Clients and Agents</span>
+            </div>
+            <p class="card-compact-description">An MCP client calls a server. An agent uses that client when a model asks for a tool.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">MCP Servers</span>
+            </div>
+            <p class="card-compact-description">A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/tools-resources-and-prompts/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Tools, Resources, and Prompts</span>
+            </div>
+            <p class="card-compact-description">MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.</p>
+        </div>
+    </a>
+</div>
+</div>
+</div>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../csharp/mcp/authentication/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">MCP Authentication</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../csharp/security/overview/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Security</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Testing an MCP Server", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/testing.md" }</script>
+</body>
+</html>

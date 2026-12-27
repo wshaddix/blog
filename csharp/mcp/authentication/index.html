@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>MCP Authentication</title>
     <meta name="title" content="MCP Authentication">
-    <meta name="description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling.">
+    <meta name="description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/mcp/authentication/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/mcp/authentication/">
     <meta property="og:title" content="MCP Authentication">
-    <meta property="og:description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling.">
+    <meta property="og:description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/mcp/authentication/">
     <meta name="twitter:title" content="MCP Authentication">
-    <meta name="twitter:description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling.">
+    <meta name="twitter:description" content="A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,36 +167,336 @@
 
                 <!-- Page content  -->
 <h1 id="mcp-authentication">MCP Authentication</h1>
-<p>A local stdio server runs as the user. A remote HTTP server has to know who is calling.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
-<h2 id="local-servers">Local servers</h2>
-<p>The process identity is the user&#x27;s. Do not invent a second login.</p>
-<h2 id="remote-servers">Remote servers</h2>
-<p>A bearer token or OAuth, and what the server checks on each call.</p>
-<h3 id="entra-id">Entra ID</h3>
+<p>A local stdio server runs as the user. A remote HTTP server has to know who is calling and what that caller may do.</p>
+<h2 id="local-stdio-servers">Local stdio servers</h2>
+<p>The process identity is the user&#x27;s identity. The client launches the server as a child process, so the operating system already decided which user can run it. Do not invent a second login inside a stdio server unless the server calls a downstream system that needs its own credential.</p>
+<p>If a tool needs a <code translate="no" v-pre>ClaimsPrincipal</code> for consistent code across transports, set one from the process environment in an incoming message filter. It is trusted only as far as the local process environment is trusted:</p>
+<div id="local-stdio-servers-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services
+    .AddMcpServer()
+    .WithMessageFilters(filters =&gt; filters.AddIncomingFilter(next =&gt; async (context, cancellationToken) =&gt;
+    {
+        var role = Environment.GetEnvironmentVariable(&quot;MCP_USER_ROLE&quot;) ?? &quot;viewer&quot;;
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.Name, Environment.UserName),
+                new Claim(ClaimTypes.Role, role)
+            ],
+            &quot;LocalProcess&quot;));
+        await next(context, cancellationToken);
+    }))
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();</code></pre>
+</doc-codeblock></div>
+<h2 id="remote-http-servers">Remote HTTP servers</h2>
+<p>A remote server has no process boundary protecting it. Require a token on <code translate="no" v-pre>MapMcp</code>, validate it on every request, and authorize each tool from the claims in that token. ASP.NET Core&#x27;s authentication middleware populates <code translate="no" v-pre>HttpContext.User</code>; the MCP SDK copies that identity into each JSON-RPC message and tool request.</p>
+<h3 id="jwt-bearer-authentication">JWT bearer authentication</h3>
+<p>The protected sample uses JWT bearer authentication. The server validates the issuer, audience, lifetime, and signature. The audience should be this server&#x27;s resource URL, and the token should carry the scope the client policy requires.</p>
+<div id="jwt-bearer-authentication-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using ModelContextProtocol.AspNetCore.Authentication;
+using ModelContextProtocol.Authentication;
+
+var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+
+builder.Services.AddAuthentication(options =&gt;
+{
+    options.DefaultChallengeScheme = McpAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =&gt;
+{
+    // Keep &quot;name&quot; and &quot;role&quot; as claim names instead of the legacy URI claim types.
+    options.MapInboundClaims = false;
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = issuer,
+        ValidateAudience = true,
+        ValidAudience = serverUrl,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = securityKey,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(5),
+        NameClaimType = &quot;name&quot;,
+        RoleClaimType = &quot;role&quot;
+    };
+})
+.AddMcp(options =&gt;
+{
+    options.ResourceMetadata = new ProtectedResourceMetadata
+    {
+        ResourceDocumentation = &quot;https://example.com/billing-mcp&quot;,
+        AuthorizationServers = { issuer },
+        ScopesSupported = [&quot;mcp:tools&quot;]
+    };
+});</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>AddMcp</code> publishes the OAuth protected resource metadata document so an MCP client can discover the authorization server and required scopes, and makes the authentication challenge point at that metadata. In the sample, <code translate="no" v-pre>GET /.well-known/oauth-protected-resource</code> returns the resource, authorization server, and <code translate="no" v-pre>mcp:tools</code> scope.</p>
+<p><code translate="no" v-pre>MapInboundClaims = false</code> matters when your policies use short names such as <code translate="no" v-pre>role</code>, <code translate="no" v-pre>name</code>, or a custom scope claim. The default JWT handler maps many short names to long <code translate="no" v-pre>http://schemas.microsoft.com/...</code> claim types. Either turn the mapping off as above or configure your policies and <code translate="no" v-pre>NameClaimType</code>/<code translate="no" v-pre>RoleClaimType</code> to use the mapped types. Do not mix the two.</p>
+<p>For a production server, the signing key is not a constant in source. Validate tokens from Entra ID, Auth0, Keycloak, or another OIDC provider using its authority metadata and the audience you registered for this API. The validator still checks issuer, audience, lifetime, and signature. Cache signing keys through the library; do not fetch them on every call.</p>
+<h3 id="entra-id-and-oidc">Entra ID and OIDC</h3>
+<p>For Microsoft Entra ID, register an application for the MCP server, expose an API scope, and let clients request a token for that scope and this server&#x27;s audience. Configure JWT bearer with the tenant&#x27;s authority and the application&#x27;s audience; keep the client secret or certificate in a secret store. The <a href="../../aspnet-core/authentication/jwt/">JWT</a> and <a href="../../aspnet-core/authentication/openid-connect/">OpenID Connect</a> pages cover token validation and app registration in more detail.</p>
+<h3 id="authorization-policies-and-the-mcp-endpoint">Authorization policies and the MCP endpoint</h3>
+<p>Protect the whole endpoint with a policy and add middleware explicitly when you need a known order:</p>
+<div id="authorization-policies-and-the-mcp-endpoint-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;McpClient&quot;, policy =&gt; policy
+        .RequireAuthenticatedUser()
+        .RequireClaim(&quot;scope&quot;, &quot;mcp:tools&quot;))
+    .AddPolicy(&quot;CanRestock&quot;, policy =&gt; policy.RequireRole(&quot;admin&quot;));
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapMcp(&quot;/mcp&quot;).RequireAuthorization(&quot;McpClient&quot;);</code></pre>
+</doc-codeblock></div>
+<p>A request without a token gets <strong>401 Unauthorized</strong> with a <code translate="no" v-pre>WWW-Authenticate</code> challenge. A valid token without the required scope gets <strong>403 Forbidden</strong>. The MCP endpoint policy checks access to the server; it does not decide which individual tools a caller may use. That is the next layer.</p>
+<h3 id="per-tool-authorization">Per-tool authorization</h3>
+<p>Install the SDK&#x27;s authorization filters and decorate tools, resources, or prompts with the standard ASP.NET Core authorization attributes:</p>
+<div id="per-tool-authorization-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddMcpServer()
+    .WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateless)
+    .AddAuthorizationFilters()
+    .WithToolsFromAssembly();
+
+[McpServerToolType]
+public sealed class SecureProductTools
+{
+    [McpServerTool(Name = &quot;restock_product&quot;)]
+    [Description(&quot;Add stock to a product. Requires the admin role.&quot;)]
+    [Authorize(Policy = &quot;CanRestock&quot;)]
+    public string RestockProduct(
+        ClaimsPrincipal user,
+        [Description(&quot;Exact product SKU.&quot;)] string sku,
+        [Description(&quot;Units to add.&quot;)] int quantity) =&gt;
+        $&quot;Admin {user.Identity?.Name} added {quantity} units to {sku}.&quot;;
+}</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>AddAuthorizationFilters()</code> evaluates the attributes during <code translate="no" v-pre>tools/list</code> and <code translate="no" v-pre>tools/call</code>:</p>
 <ul>
-<li>TODO: A remote MCP server can trust access tokens that Microsoft Entra ID issues for an API you register.</li>
-<li>TODO: The client asks for a token whose audience is that API. Accept the token when the audience matches this server.</li>
+<li>On a list operation, tools the caller cannot use are removed from the result. A viewer does not see <code translate="no" v-pre>restock_product</code>.</li>
+<li>On a direct call, an unauthorized tool returns a JSON-RPC error; it is not executed.</li>
+<li><code translate="no" v-pre>[Authorize]</code> requires an authenticated caller; <code translate="no" v-pre>[Authorize(Roles = &quot;admin&quot;)]</code> and <code translate="no" v-pre>[Authorize(Policy = &quot;...&quot;)]</code> add role or policy requirements; <code translate="no" v-pre>[AllowAnonymous]</code> opts a tool out of authorization metadata.</li>
+<li>The same attributes apply to resources and prompts.</li>
 </ul>
-<h3 id="token-checks">Token checks</h3>
+<p>The authorization decision belongs on the server. A tool argument such as <code translate="no" v-pre>tenantId</code> is untrusted input from the model; derive the tenant from the authenticated <code translate="no" v-pre>ClaimsPrincipal</code> instead, and scope every query to it.</p>
+<h3 id="claims-and-the-tenant-boundary">Claims and the tenant boundary</h3>
+<p>A tool method can take <code translate="no" v-pre>ClaimsPrincipal</code> as a parameter. The SDK supplies the authenticated caller and omits the parameter from the generated input schema:</p>
+<div id="claims-and-the-tenant-boundary-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">[McpServerTool(Name = &quot;whoami&quot;)]
+[Description(&quot;Return the authenticated caller's name and role.&quot;)]
+public string WhoAmI(ClaimsPrincipal user) =&gt;
+    $&quot;{user.Identity?.Name ?? &quot;anonymous&quot;} ({user.FindFirst(&quot;role&quot;)?.Value ?? &quot;no role&quot;})&quot;;</code></pre>
+</doc-codeblock></div>
+<p>Map the caller to a tenant or account on the server, check that the caller may use the requested tool, and use the same tenant id in the query, cache key, and audit record. Do not trust a tenant id, price, or permission passed in the model&#x27;s arguments.</p>
+<p><code translate="no" v-pre>IHttpContextAccessor</code> works on Streamable HTTP, where every tool call has its own request. On legacy SSE, the <code translate="no" v-pre>HttpContext</code> belongs to the long-lived <code translate="no" v-pre>GET /sse</code> connection, so headers and claims can be stale after a token refresh. Prefer the injected <code translate="no" v-pre>ClaimsPrincipal</code>; use <code translate="no" v-pre>IHttpContextAccessor</code> only for request metadata that must be HTTP-specific.</p>
+<h3 id="tokens-the-server-uses-downstream">Tokens the server uses downstream</h3>
+<p>A token presented by the caller authenticates the caller to this MCP server. If the server then calls another API, use a separately obtained downstream credential from configuration or a secret store, or a token-exchange flow appropriate to your identity provider. Do not forward the incoming token to unrelated services, and do not put downstream secrets in tool parameters, logs, or resource contents.</p>
+<h2 id="full-protected-server-sample">Full protected server sample</h2>
+<p>The sample below is a complete, runnable protected server:</p>
 <ul>
-<li>TODO: On each call, check the issuer, the audience, the lifetime, and the signature. Cache the signing keys, and refresh them when a signature fails.</li>
-<li>TODO: Map the token to the tenant the tool may read. Refuse the call when that mapping is missing.</li>
+<li>JWT bearer validation with issuer, audience, signature, lifetime, and <code translate="no" v-pre>MapInboundClaims = false</code>.</li>
+<li>OAuth protected resource metadata via <code translate="no" v-pre>.AddMcp(...)</code>.</li>
+<li>A <code translate="no" v-pre>McpClient</code> policy that requires the <code translate="no" v-pre>mcp:tools</code> scope on <code translate="no" v-pre>/mcp</code>.</li>
+<li><code translate="no" v-pre>AddAuthorizationFilters()</code> with a viewer and an admin role. Viewers see two tools; admins also see <code translate="no" v-pre>restock_product</code>.</li>
+<li><code translate="no" v-pre>ClaimsPrincipal</code> injection in every tool.</li>
+<li>A development-only <code translate="no" v-pre>/auth/dev-token</code> endpoint that signs tokens for local testing. Remove it in a real deployment and use your identity provider.</li>
 </ul>
-<h2 id="authorization">Authorization</h2>
-<p>A tool that reads one tenant&#x27;s data has to enforce that boundary.</p>
-<h2 id="secrets">Secrets</h2>
-<p>Tokens the server uses to call downstream APIs.</p>
-<h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
+<p>It uses these packages:</p>
+<retype-table copy-text="| Package | Version |
+| --- | --- |
+| ModelContextProtocol.AspNetCore | 2.5.0 |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.1 |
+| System.IdentityModel.Tokens.Jwt | 8.26.0 |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ModelContextProtocol.AspNetCore</td>
+<td>2.5.0</td>
+</tr>
+<tr>
+<td>Microsoft.AspNetCore.Authentication.JwtBearer</td>
+<td>11.0.1</td>
+</tr>
+<tr>
+<td>System.IdentityModel.Tokens.Jwt</td>
+<td>8.26.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Save it as <code translate="no" v-pre>mcp-auth-server.cs</code> and run <code translate="no" v-pre>dotnet run mcp-auth-server.cs</code>. It listens on <code translate="no" v-pre>http://127.0.0.1:5191</code>.</p>
+<div id="full-protected-server-sample-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
+#:property PublishAot=false
+#:package ModelContextProtocol.AspNetCore@2.5.0
+#:package Microsoft.AspNetCore.Authentication.JwtBearer@11.0.1
+#:package System.IdentityModel.Tokens.Jwt@8.26.0
+
+using System.ComponentModel;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
+using ModelContextProtocol;
+using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.AspNetCore.Authentication;
+using ModelContextProtocol.Authentication;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+// PublishAot=false keeps reflection-based MCP schema generation working in a file-based app.
+// A JWT-protected MCP server with resource metadata, authorization filters, and per-user tools.
+// Save as mcp-auth-server.cs and run: dotnet run mcp-auth-server.cs
+// The /auth/dev-token endpoint is for local testing only. Remove it when a real identity provider issues tokens.
+
+const string serverUrl = &quot;http://127.0.0.1:5191&quot;;
+const string issuer = &quot;https://issuer.local&quot;;
+const string signingKey = &quot;billing-mcp-dev-signing-key-at-least-32-bytes&quot;;
+var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls(serverUrl);
+builder.Logging.SetMinimumLevel(LogLevel.Information);
+
+builder.Services.AddAuthentication(options =&gt;
+{
+    options.DefaultChallengeScheme = McpAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =&gt;
+{
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = issuer,
+        ValidateAudience = true,
+        ValidAudience = serverUrl,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = securityKey,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(5),
+        NameClaimType = &quot;name&quot;,
+        RoleClaimType = &quot;role&quot;
+    };
+})
+.AddMcp(options =&gt;
+{
+    options.ResourceMetadata = new ProtectedResourceMetadata
+    {
+        ResourceDocumentation = &quot;https://example.com/billing-mcp&quot;,
+        AuthorizationServers = { issuer },
+        ScopesSupported = [&quot;mcp:tools&quot;]
+    };
+});
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;McpClient&quot;, policy =&gt; policy
+        .RequireAuthenticatedUser()
+        .RequireClaim(&quot;scope&quot;, &quot;mcp:tools&quot;))
+    .AddPolicy(&quot;CanRestock&quot;, policy =&gt; policy.RequireRole(&quot;admin&quot;));
+
+builder.Services.AddMcpServer(options =&gt;
+{
+    options.ServerInfo = new Implementation { Name = &quot;BillingMcp&quot;, Version = &quot;1.0.0&quot; };
+})
+.WithHttpTransport(options =&gt; options.SessionMode = HttpServerSessionMode.Stateless)
+.AddAuthorizationFilters()
+.WithTools&lt;SecureProductTools&gt;();
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok(new { status = &quot;ok&quot; }));
+app.MapPost(&quot;/auth/dev-token&quot;, (DevTokenRequest request) =&gt;
+{
+    var role = request.Username == &quot;ada&quot; ? &quot;admin&quot; : &quot;viewer&quot;;
+    var token = new JwtSecurityToken(
+        issuer,
+        serverUrl,
+        [
+            new Claim(JwtRegisteredClaimNames.Sub, request.Username),
+            new Claim(&quot;name&quot;, request.Username),
+            new Claim(&quot;role&quot;, role),
+            new Claim(&quot;scope&quot;, &quot;mcp:tools&quot;)
+        ],
+        expires: DateTime.UtcNow.AddMinutes(30),
+        signingCredentials: new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256));
+    return Results.Ok(new DevTokenResponse(new JwtSecurityTokenHandler().WriteToken(token)));
+}).AllowAnonymous();
+
+app.MapMcp(&quot;/mcp&quot;).RequireAuthorization(&quot;McpClient&quot;);
+app.Run();
+
+sealed record DevTokenRequest(string Username);
+sealed record DevTokenResponse(string Token);
+
+[McpServerToolType]
+public sealed class SecureProductTools
+{
+    [McpServerTool(Name = &quot;whoami&quot;)]
+    [Description(&quot;Return the authenticated caller's name and role.&quot;)]
+    public string WhoAmI(ClaimsPrincipal user) =&gt;
+        $&quot;{user.Identity?.Name ?? &quot;anonymous&quot;} ({user.FindFirst(&quot;role&quot;)?.Value ?? &quot;no role&quot;})&quot;;
+
+    [McpServerTool(Name = &quot;search_products&quot;)]
+    [Description(&quot;Search the product catalogue.&quot;)]
+    public string SearchProducts(
+        ClaimsPrincipal user,
+        [Description(&quot;Keyword to match against SKU or name.&quot;)] string query = &quot;&quot;) =&gt;
+        $&quot;Caller {user.Identity?.Name}: KBD-001 Wireless Mechanical Keyboard matches '{query}'.&quot;;
+
+    [McpServerTool(Name = &quot;restock_product&quot;)]
+    [Description(&quot;Add stock to a product. Requires the admin role.&quot;)]
+    [Authorize(Policy = &quot;CanRestock&quot;)]
+    public string RestockProduct(
+        ClaimsPrincipal user,
+        [Description(&quot;Exact product SKU.&quot;)] string sku,
+        [Description(&quot;Units to add.&quot;)] int quantity) =&gt;
+        $&quot;Admin {user.Identity?.Name} added {quantity} units to {sku}.&quot;;
+}</code></pre>
+</doc-codeblock></div>
+<h2 id="testing-the-protected-server">Testing the protected server</h2>
+<p>Fetch a token for an admin and call <code translate="no" v-pre>whoami</code> through MCP Inspector&#x27;s CLI:</p>
+<div id="testing-the-protected-server-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">TOKEN=$(curl -s -X POST http://127.0.0.1:5191/auth/dev-token \
+  -H 'Content-Type: application/json' -d '{&quot;username&quot;:&quot;ada&quot;}' \
+  | python3 -c &quot;import sys,json; print(json.load(sys.stdin)['token'])&quot;)
+
+npx @modelcontextprotocol/inspector --cli --transport http \
+  --server-url http://127.0.0.1:5191/mcp \
+  --header &quot;Authorization: Bearer $TOKEN&quot; \
+  --method tools/call --tool-name whoami</code></pre>
+</doc-codeblock></div>
+<p>The result is <code translate="no" v-pre>ada (admin)</code>. With <code translate="no" v-pre>{&quot;username&quot;:&quot;bob&quot;}</code> the result is <code translate="no" v-pre>bob (viewer)</code>; <code translate="no" v-pre>tools/list</code> for Bob shows only <code translate="no" v-pre>whoami</code> and <code translate="no" v-pre>search_products</code>, and a direct call to <code translate="no" v-pre>restock_product</code> returns a not-found error. Without the header, the endpoint returns <code translate="no" v-pre>401 Unauthorized</code>. The <a href="../testing/">testing page</a> covers the Inspector web UI header field and the full token workflow.</p>
 <h2 id="related">Related</h2>
 <ul>
+<li><a href="../overview/">MCP overview</a></li>
+<li><a href="../hosting/">Hosting an MCP server</a></li>
+<li><a href="../testing/">Testing an MCP server</a></li>
 <li><a href="../../aspnet-core/authentication/choosing-a-scheme/">Choosing a scheme</a></li>
 <li><a href="../../aspnet-core/authentication/jwt/">JWT</a></li>
-<li><a href="../../../building-a-saas/06-api-development/overview/">Building a SaaS: API Development</a></li>
+<li><a href="../../aspnet-core/authorization/overview/">Authorization</a></li>
 </ul>
 <hr>
-<p><strong>Next:</strong> <a href="../overview/">MCP Servers</a></p>
+<p><strong>Next:</strong> <a href="../testing/">Testing an MCP Server</a></p>
 <div id="retype-backlinks">
     <h2>See also</h2>
 <div class="card-compact-group">
@@ -205,7 +506,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">Hosting an MCP Server</span>
             </div>
-            <p class="card-compact-description">The same server can run as a local stdio process or as an HTTP endpoint.</p>
+            <p class="card-compact-description">The same MCP primitives can run as a local stdio process or as a remote ASP.NET Core endpoint. Choose the transport from who connects and what the server needs to push back.</p>
         </div>
     </a>
 </div>
@@ -225,7 +526,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">MCP Servers</span>
             </div>
-            <p class="card-compact-description">A Model Context Protocol server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process, either on standard I/O or on HTTP.</p>
+            <p class="card-compact-description">A Model Context Protocol (MCP) server exposes tools, resources, and prompts to an AI client. In C# it is a hosted process: a local stdio server launched by the client, or a remote HTTP server built on ASP.NET Core.</p>
         </div>
     </a>
 </div>
@@ -236,6 +537,26 @@
                 <span class="card-compact-title">Overview</span>
             </div>
             <p class="card-compact-description">Well-designed APIs are a pleasure to use. We'll build RESTful endpoints that are consistent, documented, and secure.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing an MCP Server</span>
+            </div>
+            <p class="card-compact-description">MCP is easy to test before you connect a real model. Use the official MCP Inspector for interactive exploration, its CLI for a quick scripted check, and a C# client for assertions you can run in CI.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/mcp/tools-resources-and-prompts/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Tools, Resources, and Prompts</span>
+            </div>
+            <p class="card-compact-description">MCP exposes three kinds of capability. Tools do something. Resources are data the client can read by URI. Prompts are reusable message templates. In the C# SDK, attributes describe each one; the server discovers them from an assembly or from explicit registrations.</p>
         </div>
     </a>
 </div>
@@ -260,10 +581,10 @@
                     </div>
             
                     <div class="w-1/2">
-                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../csharp/security/overview/">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../csharp/mcp/testing/">
                             <span>
                                 <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
-                                <span class="block mt-1">Security</span>
+                                <span class="block mt-1">Testing an MCP Server</span>
                             </span>
                             <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
                         </a>
@@ -307,6 +628,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "MCP Authentication", level: 3, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/authentication.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "MCP Authentication", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/mcp/authentication.md" }</script>
 </body>
 </html>
