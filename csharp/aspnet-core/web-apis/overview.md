@@ -13,13 +13,13 @@ HTTP APIs on ASP.NET Core. Each child page is an outline that will grow a C# sam
 - [Webhooks](/csharp/aspnet-core/web-apis/webhooks) - Signatures on the raw body, a secret per subscriber, and deliveries to a tenant URL.
 - [Conditional requests](/csharp/aspnet-core/web-apis/conditional-requests) - An ETag and If-Match so a stale save fails.
 - [APIs for agents](/csharp/aspnet-core/web-apis/apis-for-agents) - An HTTP API whose caller is a model.
-- [Minimal APIs and controllers](/csharp/aspnet-core/web-apis/minimal-apis-and-controllers) - Both styles, and how to choose.
+- [Minimal APIs and controllers](/csharp/aspnet-core/web-apis/minimal-apis-and-controllers) - Services, endpoints, route groups, JWT authentication, authorization policies, and both styles.
 - [Routing and model binding](/csharp/aspnet-core/web-apis/routing-and-binding) - Routes, parameters, and binding.
 - [File uploads](/csharp/aspnet-core/web-apis/file-uploads) - A buffered form file, a streamed body, or a direct write to storage.
 - [JSON serialization](/csharp/aspnet-core/web-apis/json-serialization) - How request and response bodies are read and written.
 - [Validation](/csharp/aspnet-core/web-apis/validation) - Reject a bad request before the handler runs.
 - [Error handling](/csharp/aspnet-core/web-apis/error-handling) - Problem Details and a global handler.
-- [OpenAPI](/csharp/aspnet-core/web-apis/openapi) - A description of the API that clients can read.
+- [OpenAPI](/csharp/aspnet-core/web-apis/openapi) - An OpenAPI 3.2 document, metadata for client generation, and generating a Kiota client.
 - [CORS](/csharp/aspnet-core/web-apis/cors) - Browser clients on another origin.
 - [Rate limiting](/csharp/aspnet-core/web-apis/rate-limiting) - The built-in rate limiter.
 - [Pagination](/csharp/aspnet-core/web-apis/pagination) - Paging, filtering, and sorting.
