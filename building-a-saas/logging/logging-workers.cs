@@ -2,11 +2,14 @@
 #:package Microsoft.Extensions.Hosting@10.0.16
 #:package Serilog.Extensions.Hosting@11.0.1
 #:package Serilog.Sinks.Console@6.1.2
+#:package SerilogTracing@2.5.1
 
 using System.Diagnostics;
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Events;
+using SerilogTracing;
 
 // A hosted worker continues the trace and tenant that were current when the job was queued.
 // Save as logging-workers.cs and run: dotnet run logging-workers.cs
@@ -18,6 +21,8 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
     .WriteTo.Console(outputTemplate: "[{Level:u3}] trace={TraceId} {Message:lj} {Properties:j}{NewLine}")
     .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration().TraceToSharedLogger();
 
 try
 {
@@ -80,12 +85,21 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger<InvoiceWorker> logger) : 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var job = await queue.Reader.ReadAsync(stoppingToken);
-        var parentTrace = ActivityTraceId.CreateFromString(job.TraceId);
-        var parentSpan = ActivitySpanId.CreateFromString(job.ParentSpanId);
+        var parentContext = new ActivityContext(
+            ActivityTraceId.CreateFromString(job.TraceId),
+            ActivitySpanId.CreateFromString(job.ParentSpanId),
+            ActivityTraceFlags.Recorded,
+            isRemote: true);
 
-        using var activity = new Activity("InvoiceJob");
-        activity.SetParentId(parentTrace, parentSpan, ActivityTraceFlags.Recorded);
-        activity.Start();
+        using var activity = Log.Logger.StartActivity(
+            ActivityKind.Consumer,
+            parentContext,
+            LogEventLevel.Information,
+            "Send invoice {InvoiceId}",
+            job.InvoiceId);
+        activity.AddProperty("TenantId", job.TenantId);
+        activity.AddProperty("UserId", job.UserId);
+        activity.AddProperty("CorrelationId", job.CorrelationId);
 
         using (logger.BeginScope(new Dictionary<string, object>
         {
@@ -97,6 +111,7 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger<InvoiceWorker> logger) : 
             logger.LogInformation("Sending invoice {InvoiceId}", job.InvoiceId);
         }
 
-        queue.Completed.TrySetResult(activity.TraceId.ToString());
+        activity.Complete();
+        queue.Completed.TrySetResult(activity.Activity?.TraceId.ToString() ?? job.TraceId);
     }
 }

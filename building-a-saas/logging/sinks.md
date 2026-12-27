@@ -9,7 +9,7 @@ Development reads a text console. Production writes one JSON object per line, ke
 
 ## Console
 
-`WriteTo.Console()` with the default template is readable in a terminal. `CompactJsonFormatter` writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from `BILLING_ENV=Production`. Output themes apply to the text formatter only.
+`WriteTo.Console()` with the default template is readable in a terminal. `CompactJsonFormatter` writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from `BILLING_ENV=Production`. Output themes apply to the text formatter only. With [SerilogTracing](/building-a-saas/logging/tracing), `Formatters.CreateConsoleTextFormatter()` from SerilogTracing.Expressions prints spans as a tree with durations; a plain template still receives the span events and their `TraceId`, `SpanId`, and `SpanStartTimestamp` properties.
 
 ## Formatters and forged lines
 
@@ -138,6 +138,8 @@ The file sink rolls daily, rolls again at 10 MB, and keeps 14 files. The default
 
 `WriteTo.Seq("http://127.0.0.1:5341")` is the local server. It is not a production sink for this product. Production export is `WriteTo.OpenTelemetry` with an HTTP protobuf endpoint and `service.name` set to `billing`. The sink reads `OTEL_OTLP_EXPORTER_*` when those variables are present, which is how the same binary picks up the collector address in each environment. Trace id and span id from the current activity are included by default, so a log line and a span share an id.
 
+The same sinks accept SerilogTracing spans. Seq shows them as a trace hierarchy. `WriteTo.OpenTelemetry` recognises an event carrying a `SpanStartTimestamp` as an OTLP span and sends it to the collector's traces endpoint; ordinary events go to the logs endpoint. Set `Endpoint` to the collector base address such as `http://127.0.0.1:4318` (a trailing `/v1/logs` is trimmed) so both `/v1/logs` and `/v1/traces` work. `SerilogTracing.Sinks.Zipkin` is the option when Zipkin is the trace store. A flat file sink still receives every span because a span is a `LogEvent`; the file keeps the timing and parent properties even though it has no tree view.
+
 ## SelfLog
 
 When Seq or the collector refuses the connection, the app still serves traffic. Serilog writes the sink failure to `SelfLog`, not to the request log. Enable it at startup with a synchronized writer. The sample points both sinks at closed local ports and prints the refusal after flush. That output is how you notice a sink is down before you notice a missing dashboard.
@@ -200,7 +202,7 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Seq("http://127.0.0.1:5341")
     .WriteTo.OpenTelemetry(options =>
     {
-        options.Endpoint = "http://127.0.0.1:4318/v1/logs";
+        options.Endpoint = "http://127.0.0.1:4318";
         options.Protocol = OtlpProtocol.HttpProtobuf;
         options.ResourceAttributes = new Dictionary<string, object>
         {
@@ -237,6 +239,7 @@ The rolling file contains `inv_200`. SelfLog reports connection refused for Seq 
 ## Related Topics
 
 - See [Bootstrap](/building-a-saas/logging/bootstrap)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [OpenTelemetry](/building-a-saas/12-monitoring-operations/overview#opentelemetry)
 - See [Redaction](/building-a-saas/logging/redaction)
 - See [Background work and cost](/building-a-saas/logging/background-work)

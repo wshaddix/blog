@@ -18,7 +18,7 @@ Your job isn't done when code ships. Observability keeps your SaaS running smoot
 
 ## Logging
 
-Structured logging for the billing API is [Logging](/building-a-saas/logging/overview): the bootstrap logger, one line per request, trace ids, tenant ids, redaction, and the [production checklist](/building-a-saas/logging/production-checklist). This chapter keeps metrics, alerting, and incident response.
+Structured logging and tracing for the billing API is [Logging](/building-a-saas/logging/overview): the bootstrap logger, one line per request, trace ids, [SerilogTracing spans](/building-a-saas/logging/tracing), tenant ids, redaction, and the [production checklist](/building-a-saas/logging/production-checklist). This chapter keeps metrics, alerting, and incident response.
 
 ## Metrics
 

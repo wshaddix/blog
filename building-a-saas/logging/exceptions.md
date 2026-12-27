@@ -15,6 +15,8 @@ The handler is a singleton. It logs with the request method and path, then write
 
 `UseSerilogRequestLogging` is outside the exception handler. The handler sets the status code, then the request logger records that status. The request line for a crash is Error. The handler's own line is the one that carries the exception.
 
+With [SerilogTracing](/building-a-saas/logging/tracing), the request span takes the place of that completion line. A response of 500 or higher marks the span as Error, and the handler's error log is still the single event that carries the exception. The problem document keeps `Activity.Current.TraceId`, which is the trace id on both the handler log and the request span. Do not register `UseSerilogRequestLogging` as well or the request gets a second completion line.
+
 ## The problem document
 
 `AddProblemDetails` is required so `UseExceptionHandler()` has a fallback when no handler claims the exception. The handler in this sample always claims it and writes the body itself. The `traceId` extension is `Activity.Current.TraceId`, the same 32-character value printed as `{TraceId}` on the log line. The response title is a fixed sentence. The exception message and the stack stay in the log.
@@ -145,6 +147,7 @@ System.InvalidOperationException: The payment provider timed out.
 ## Related Topics
 
 - See [Request logging](/building-a-saas/logging/request-logging)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Correlation](/building-a-saas/logging/correlation)
 - See [Error handling](/csharp/aspnet-core/web-apis/error-handling)
 - See [API development](/building-a-saas/06-api-development/overview)

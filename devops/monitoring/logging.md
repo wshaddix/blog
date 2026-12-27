@@ -34,6 +34,7 @@ Capturing application behavior for debugging and monitoring.
 ## Practical Examples
 
 - See [Building a SaaS: Logging](/building-a-saas/logging/overview) - Serilog on the billing API
+- See [SerilogTracing](/building-a-saas/logging/tracing) - Spans from ASP.NET Core, HttpClient, EF Core, and SQL Server in the same Serilog pipeline
 - See [Building a SaaS: Monitoring](/building-a-saas/12-monitoring-operations/overview) - Metrics and alerting around those logs
 
 ## Related Topics

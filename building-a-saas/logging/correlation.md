@@ -13,6 +13,8 @@ ASP.NET Core starts an `Activity` for each request. The activity's trace id is a
 
 That is the id to put in the problem document, return on `X-Trace-Id`, and hand to the worker. It already joins the log line to the trace, and `HttpClient` propagates it on a real socket as `traceparent`. A second random id does not.
 
+[SerilogTracing](/building-a-saas/logging/tracing) turns those activities into spans through the same logger: the ASP.NET Core request becomes the root span, and `HttpClient`, EF Core, SQL Server, and custom `ActivitySource` spans become its children. The ids do not change. Keep `TraceId` as the primary id; the request span and the log lines inside it share it.
+
 ## The optional correlation header
 
 Some gateways and older clients send `X-Correlation-ID` and expect it back. Accept it when it is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Push that value as `CorrelationId` with `LogContext.PushProperty`, and echo the same value on the response. Store it beside `TraceId`. Do not replace the trace id with it.
@@ -21,7 +23,7 @@ If the header is missing, do not invent a second identifier. The response alread
 
 Kestrel rejects a header value that contains a newline before the app runs. The app check is the next gate: a value that is merely too long, or full of punctuation, is ignored rather than copied into the log or reflected onto the response. Reflecting an unchecked header is how a log line and a response header get forged.
 
-The middleware sits outside request logging so the properties are still on the context when the completion line is written. `FromLogContext` has to be enabled or the push is invisible.
+The middleware sits outside request logging so the properties are still on the context when the completion line is written. `FromLogContext` has to be enabled or the push is invisible. When the completion event is a SerilogTracing request span, also set `Activity.Current?.SetTag("CorrelationId", correlationId)`; `LogContext` scopes inside the request are unwound before the span is written from the stop event, while activity tags stay on the span.
 
 Save the sample as `logging-correlation.cs` and run `dotnet run logging-correlation.cs`.
 
@@ -141,7 +143,7 @@ A call without the header returns `X-Trace-Id` and the log line uses that same v
 
 ## Propagating it outbound
 
-`SocketsHttpHandler` writes `traceparent` from `Activity.Current` on a real request. A `DelegatingHandler` copies `X-Trace-Id` and, when the inbound request had a safe correlation id, `X-Correlation-ID`. Read the correlation id from `HttpContext.Items` or from `HttpRequestMessage.Options`. `LogContext` is write-only from the handler's point of view. `IHttpContextAccessor` is null once the work has left the request, which is why a background job carries the ids on the message instead of asking the accessor.
+`SocketsHttpHandler` writes `traceparent` from `Activity.Current` on a real request, and SerilogTracing records that `HttpClient` call as a child span under the request. A `DelegatingHandler` copies `X-Trace-Id` and, when the inbound request had a safe correlation id, `X-Correlation-ID`. Read the correlation id from `HttpContext.Items` or from `HttpRequestMessage.Options`. `LogContext` is write-only from the handler's point of view. `IHttpContextAccessor` is null once the work has left the request, which is why a background job carries the ids on the message instead of asking the accessor. A fake `HttpMessageHandler` used in a test does not open a socket and does not write `traceparent`; the [tracing page](/building-a-saas/logging/tracing) explains that boundary and the real loopback call in the combined sample.
 
 The sample's inner handler records headers and does not open a socket, so the delegating handler writes `traceparent` itself when the socket handler has not. The value is the same one the runtime would have written: `00-{traceId}-{spanId}-{flags}`.
 
@@ -298,6 +300,7 @@ sealed class RecordingHandler : HttpMessageHandler
 ## Related Topics
 
 - See [Request logging](/building-a-saas/logging/request-logging)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Tenants and users](/building-a-saas/logging/tenants)
 - See [Background work and cost](/building-a-saas/logging/background-work)
 - See [HTTP clients](/csharp/platform/http-clients)

@@ -35,6 +35,29 @@ The framework logs a line for every request start, endpoint, and status write. T
 
 The longer prefix wins. `Microsoft.Hosting.Lifetime` is more specific than `Microsoft`, so lifetime events stay at Information while the rest of `Microsoft.*` stays at Warning.
 
+## Tracing and level overrides
+
+When [SerilogTracing](/building-a-saas/logging/tracing) is installed, the same level overrides apply to spans. An activity's `ActivitySource` name is used as the logger source context, so `MinimumLevel.Override("Microsoft", LogEventLevel.Warning)` suppresses spans from `Microsoft.EntityFrameworkCore` as well as its ordinary log lines, and `MinimumLevel.Override("System", LogEventLevel.Warning)` suppresses `System.Net.Http` `HttpClient` spans.
+
+Keep the broad overrides for quiet logs, then make a specific exception for the span source you need. If `System.Net.Http` is raised to Information, also drop the framework's Information log lines from that source by keeping only events with `SpanStartTimestamp`:
+
+```csharp
+builder.Services.AddSerilog((services, configuration) => configuration
+    .ReadFrom.Services(services)
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+    .MinimumLevel.Override("System", LogEventLevel.Warning)
+    .MinimumLevel.Override("System.Net.Http", LogEventLevel.Information)
+    .Filter.ByExcluding(logEvent =>
+        logEvent.Properties.TryGetValue("SourceContext", out var source) &&
+        source.ToString().Contains("System.Net.Http", StringComparison.Ordinal) &&
+        !logEvent.Properties.ContainsKey("SpanStartTimestamp"))
+    .WriteTo.Console());
+```
+
+A SerilogTracing `InitialLevel.Override("Source.Name", LogEventLevel.Debug)` on the listener's `ActivityListenerConfiguration` is the other control: it sets the level assigned to activities from that source when they start. The logger still performs its normal level check, so assigning `Debug` suppresses the source when the logger minimum is Information, and an override alone does not turn Debug output on. Use it for third-party sources such as `Npgsql`; use the logger minimum-level override when you also want ordinary log events from the same prefix.
+
 ## Enrichers
 
 `FromLogContext` is what makes a property pushed during a request appear on later lines. Without it, `LogContext.PushProperty` and `ILogger.BeginScope` do nothing visible. The other enrichers are stable facts about the process:
@@ -152,5 +175,6 @@ internal partial class BillingJsonContext : JsonSerializerContext;
 
 - See [Bootstrap](/building-a-saas/logging/bootstrap)
 - See [Request logging](/building-a-saas/logging/request-logging)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Structured logging](/building-a-saas/logging/structured-logging)
 - See [Configuration and options](/csharp/platform/configuration-and-options)

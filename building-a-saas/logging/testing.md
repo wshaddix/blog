@@ -139,9 +139,16 @@ sealed class CollectingSink(List<LogEvent> events) : ILogEventSink
 testing sample passed with 5 stored events
 ```
 
+## Testing spans
+
+The same collecting sink tests tracing. A span is a stored event whose `Properties` contain `SpanStartTimestamp`; the event's `TraceId` and `SpanId` are the trace and span ids, and `Properties["ParentSpanId"]` links it to its parent. [tracing-basics.cs](tracing-basics.cs) asserts that a manual `StartActivity` span, a custom `ActivitySource` span, and a nested logger span form one chain and carry their tags. [tracing-aspnet.cs](tracing-aspnet.cs) asserts incoming `traceparent` behaviour, the health filter, the 500 error span, and tenant tags on the request span. Both run as single-file programs and fail with an exception if a link or property is missing.
+
+With SerilogTracing, a sampling check also proves that a suppressed trace still records the ordinary log event with its ids while omitting the span. The [tracing page](/building-a-saas/logging/tracing#sinks-levels-and-sampling) covers `Sample.OneTraceIn()` and `PostSamplingFilter`.
+
 ## Related Topics
 
 - See [Structured logging](/building-a-saas/logging/structured-logging)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Redaction](/building-a-saas/logging/redaction)
 - See [Background work and cost](/building-a-saas/logging/background-work)
 - See [ASP.NET Core integration](/building-a-saas/logging/aspnet-core)

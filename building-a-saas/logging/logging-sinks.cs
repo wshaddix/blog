@@ -53,7 +53,7 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Seq("http://127.0.0.1:5341")
     .WriteTo.OpenTelemetry(options =>
     {
-        options.Endpoint = "http://127.0.0.1:4318/v1/logs";
+        options.Endpoint = "http://127.0.0.1:4318";
         options.Protocol = OtlpProtocol.HttpProtobuf;
         options.ResourceAttributes = new Dictionary<string, object>
         {

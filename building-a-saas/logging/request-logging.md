@@ -13,6 +13,29 @@ One completion line per HTTP request is enough. The framework's start and finish
 
 The completion line is written after the inner pipeline returns. A `LogContext` property pushed by middleware inside the request logger is still active at that moment. A property pushed by middleware outside it has already been disposed. Values you only know at the end of the request, such as the endpoint name and the status code, are attached with `EnrichDiagnosticContext`, which runs while the `HttpContext` is still available.
 
+## With SerilogTracing
+
+If the application uses [SerilogTracing](/building-a-saas/logging/tracing), the request completion line is the ASP.NET Core request span. Add `Instrument.AspNetCoreRequests()` to the listener and do not also call `UseSerilogRequestLogging`; both write one completion event per request, so registering both produces two lines.
+
+The equivalent settings live on `HttpRequestInActivityInstrumentationOptions`:
+
+- Set `MessageTemplate` to `"HTTP {RequestMethod} {RequestPath} responded {StatusCode}"` to keep the same line as the `UseSerilogRequestLogging` sample. The duration is printed by the formatter with `Milliseconds(Elapsed())` rather than through the template.
+- Use `PostSamplingFilter = context => !context.Request.Path.StartsWithSegments("/health")` to drop health probes. The request span never starts, so it writes no line.
+- Use `GetRequestProperties` or `GetResponseProperties` when the property needs the request or response at that moment. Set tags on `Activity.Current` from middleware for values such as `TenantId` and `UserId`; tags stay on the span after the middleware's `LogContext` scope ends.
+- A response of 500 or higher is an Error span. A 4xx response or a slow 200 is not automatically Warning. If that grading is a requirement, keep `UseSerilogRequestLogging` for the completion line or emit an explicit Warning when the policy says so.
+
+```csharp
+using var listener = new ActivityListenerConfiguration()
+    .Instrument.AspNetCoreRequests(options =>
+    {
+        options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";
+        options.PostSamplingFilter = context => !context.Request.Path.StartsWithSegments("/health");
+    })
+    .TraceToSharedLogger();
+```
+
+The [tracing page](/building-a-saas/logging/tracing) has the complete request-span sample and the health, tenant, and `traceparent` checks.
+
 ## The message, the level, and what stays off the line
 
 The template names the method, the path, the status code, and the elapsed milliseconds. `IncludeQueryInRequestPath` stays false. Reset tokens and API keys show up in query strings, and the path is enough to find the route.
@@ -143,6 +166,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;
 ## Related Topics
 
 - See [ASP.NET Core integration](/building-a-saas/logging/aspnet-core)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Correlation](/building-a-saas/logging/correlation)
 - See [Tenants and users](/building-a-saas/logging/tenants)
 - See [Redaction](/building-a-saas/logging/redaction)
