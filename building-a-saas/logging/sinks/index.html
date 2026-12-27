@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717976735" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -169,7 +169,7 @@
 <h1 id="sinks">Sinks</h1>
 <p>Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.</p>
 <h2 id="console">Console</h2>
-<p><code translate="no" v-pre>WriteTo.Console()</code> with the default template is readable in a terminal. <code translate="no" v-pre>CompactJsonFormatter</code> writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from <code translate="no" v-pre>BILLING_ENV=Production</code>. Output themes apply to the text formatter only. With <a href="../tracing/">SerilogTracing</a>, <code translate="no" v-pre>Formatters.CreateConsoleTextFormatter()</code> from SerilogTracing.Expressions prints spans as a tree with durations; a plain template still receives the span events and their <code translate="no" v-pre>TraceId</code>, <code translate="no" v-pre>SpanId</code>, and <code translate="no" v-pre>SpanStartTimestamp</code> properties.</p>
+<p><code translate="no" v-pre>WriteTo.Console()</code> with the default template is readable in a terminal. <code translate="no" v-pre>CompactJsonFormatter</code> writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from <code translate="no" v-pre>BILLING_ENV=Production</code>. Output themes apply to the text formatter only. With <a href="../tracing/">SerilogTracing</a>, <code translate="no" v-pre>Formatters.CreateConsoleTextFormatter()</code> from SerilogTracing.Expressions prints spans as a tree with durations. That formatter omits <code translate="no" v-pre>SourceContext</code>, so a line from <code translate="no" v-pre>Billing.Invoices</code> loses the class name. The <a href="../tracing/#formatting">formatting section</a> shows a template that keeps the last segment of <code translate="no" v-pre>SourceContext</code> on lines that are not spans. A plain template still receives the span events and their <code translate="no" v-pre>TraceId</code>, <code translate="no" v-pre>SpanId</code>, and <code translate="no" v-pre>SpanStartTimestamp</code> properties.</p>
 <h2 id="formatters-and-forged-lines">Formatters and forged lines</h2>
 <p>A display name arrives from a signup form as three pieces: <code translate="no" v-pre>Ada</code>, a carriage return and line feed, and the text <code translate="no" v-pre>[INF] Forged administrator login succeeded</code>. Serilog stores all of it as one property, and it is right to. The value is one string.</p>
 <p>Formatting is where it goes wrong. A text formatter writes the property value as it stands, so the newline starts a new line and a reader cannot tell that line from a real event. An operator who greps for <code translate="no" v-pre>INF</code> finds a login that never happened.</p>

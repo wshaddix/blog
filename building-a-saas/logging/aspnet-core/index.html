@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717976735" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -245,6 +245,7 @@
     .WriteTo.Console());</code></pre>
 </doc-codeblock></div>
 <p>A SerilogTracing <code translate="no" v-pre>InitialLevel.Override(&quot;Source.Name&quot;, LogEventLevel.Debug)</code> on the listener&#x27;s <code translate="no" v-pre>ActivityListenerConfiguration</code> is the other control: it sets the level assigned to activities from that source when they start. The logger still performs its normal level check, so assigning <code translate="no" v-pre>Debug</code> suppresses the source when the logger minimum is Information, and an override alone does not turn Debug output on. Use it for third-party sources such as <code translate="no" v-pre>Npgsql</code>; use the logger minimum-level override when you also want ordinary log events from the same prefix.</p>
+<p>When the logger override for <code translate="no" v-pre>Microsoft</code> is Warning, also set <code translate="no" v-pre>InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, LogEventLevel.Warning)</code> on the listener. The listener calls <code translate="no" v-pre>IsEnabled</code> with that initial level before it samples. The default initial level is Information, <code translate="no" v-pre>IsEnabled(Information)</code> is false, and the listener returns <code translate="no" v-pre>ActivitySamplingResult.None</code>. ASP.NET then creates an activity whose display name is only the HTTP method, and that activity can be logged as <code translate="no" v-pre>POST</code> with no path. The request span is a separate event. An initial level of Information or Debug fails the same check. The <a href="../tracing/#the-line-that-says-only-post">tracing page</a> shows the override, the sampling result to use for sources you are not recording, and the filter that drops a method-only span if one is still recorded.</p>
 <h2 id="enrichers">Enrichers</h2>
 <p><code translate="no" v-pre>FromLogContext</code> is what makes a property pushed during a request appear on later lines. Without it, <code translate="no" v-pre>LogContext.PushProperty</code> and <code translate="no" v-pre>ILogger.BeginScope</code> do nothing visible. The other enrichers are stable facts about the process:</p>
 <ul>

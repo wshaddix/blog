@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717976735" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -172,7 +172,7 @@
 <p>In the billing API the tenant id and the user id are claims set by authentication. The sample reads <code translate="no" v-pre>X-Tenant-Id</code> and <code translate="no" v-pre>X-User-Id</code> so it can run without the identity stack. The middleware is the same either way: resolve the two ids, reject anything that is not a short token, store them on <code translate="no" v-pre>HttpContext.Items</code>, and push them with <code translate="no" v-pre>LogContext.PushProperty</code> for the rest of the request.</p>
 <p>The token rule matches the correlation header. A newline or a paragraph of text is not a tenant id, and it must not become one in the log. A request that fails the check returns 400 and does not call the endpoint.</p>
 <p><code translate="no" v-pre>EnrichDiagnosticContext</code> on the request logger copies the same items onto the completion line. That callback still has the <code translate="no" v-pre>HttpContext</code> after the tenant middleware returns, which is what puts <code translate="no" v-pre>TenantId</code> on the completion event even if you later move the middleware.</p>
-<p>With <a href="../tracing/">SerilogTracing</a>, the request completion event is the ASP.NET Core request span. The <code translate="no" v-pre>LogContext</code> scope in the middleware is gone by the time the span stops, so also set <code translate="no" v-pre>Activity.Current?.SetTag(&quot;TenantId&quot;, tenantId)</code> and <code translate="no" v-pre>Activity.Current?.SetTag(&quot;UserId&quot;, userId)</code> while the request is running. Application log lines still use the <code translate="no" v-pre>LogContext</code> properties; the span keeps the tags.</p>
+<p>With <a href="../tracing/">SerilogTracing</a>, the request completion event is the ASP.NET Core request span. The <code translate="no" v-pre>LogContext</code> scope in the middleware is gone by the time the span stops, so also set <code translate="no" v-pre>Activity.Current?.SetTag(&quot;TenantId&quot;, tenantId)</code> and <code translate="no" v-pre>Activity.Current?.SetTag(&quot;UserId&quot;, userId)</code> while the request is running. Application log lines still use the <code translate="no" v-pre>LogContext</code> properties; the span keeps the tags. A user id that authentication assigns later is missing when the span starts. Copy <code translate="no" v-pre>UserId</code>, and the client IP after forwarded headers have run, in <code translate="no" v-pre>GetResponseProperties</code>. <code translate="no" v-pre>GetRequestProperties</code> runs too early for either value.</p>
 <h2 id="what-stays-off-the-line">What stays off the line</h2>
 <p>Log the invoice id and the fact that it was marked paid. Do not log another tenant&#x27;s row, the invoice notes, or a payload that was loaded for a different tenant and then filtered out. A cross-tenant read that returns 404 is a Warning with both ids and the id that was asked for. It is not an Information line that includes the other tenant&#x27;s data &quot;for debugging.&quot;</p>
 <p>The same two properties go on cache keys, outbound calls, and jobs. The <a href="../background-work/">background worker</a> reads them from the message, because there is no HTTP request to push them from.</p>

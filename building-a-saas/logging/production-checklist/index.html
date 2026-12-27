@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -182,7 +182,7 @@
 <li>Passwords, tokens, connection strings, card data, and <code translate="no" v-pre>Authorization</code> headers cannot be found in a test sink. See <a href="../redaction/">Redaction</a>.</li>
 <li>Production stdout is compact JSON. A rolling file, if you keep one, has a size cap and a retention cap and sits behind the async sink. Seq is local only. OTLP is the export, with <code translate="no" v-pre>service.name</code> set; spans go to the collector&#x27;s traces endpoint. <code translate="no" v-pre>SelfLog</code> is enabled. A text formatter cannot be split into a forged second line. See <a href="../sinks/">Sinks</a>.</li>
 <li>An unknown exception is logged once. The problem document carries the same trace id and does not carry the exception message. See <a href="../exceptions/">Exceptions</a>.</li>
-<li>Information logs are not written per row. Warnings on a sampled source are kept. Trace sampling is configured on the listener; sampled-out traces still write their ordinary log events with ids. Broad <code translate="no" v-pre>Microsoft</code>/<code translate="no" v-pre>System</code> level overrides do not accidentally hide the spans you need. See <a href="../testing/">Testing</a> and <a href="../tracing/#sinks-levels-and-sampling">SerilogTracing</a>.</li>
+<li>Information logs are not written per row. Warnings on a sampled source are kept. Trace sampling is configured on the listener; sampled-out traces still write their ordinary log events with ids. Broad <code translate="no" v-pre>Microsoft</code>/<code translate="no" v-pre>System</code> level overrides do not accidentally hide the spans you need. The listener initial level for <code translate="no" v-pre>Microsoft.AspNetCore</code> is Warning, matching that override, so a request is not logged as a bare HTTP method. See <a href="../testing/">Testing</a> and <a href="../tracing/#the-line-that-says-only-post">SerilogTracing</a>.</li>
 </ol>
 <p>The <a href="../everything/">combined sample</a> is the same pipeline in one file: bootstrap, levels, enrichers, correlation, tenant, SerilogTracing request spans, <code translate="no" v-pre>HttpClient</code> and EF Core spans, SQL Server instrumentation registration, a custom <code translate="no" v-pre>ActivitySource</code>, a worker that continues the trace, outbound headers, redaction of a signup password, and the exception handler.</p>
 <h2 id="related-topics">Related Topics</h2>

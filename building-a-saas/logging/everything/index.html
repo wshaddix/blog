@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717976735" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -175,7 +175,7 @@
 <h2 id="tracing-sources-in-this-sample">Tracing sources in this sample</h2>
 <retype-table copy-text="| Source | How it gets into the trace |
 | --- | --- |
-| ASP.NET Core request | `Instrument.AspNetCoreRequests()` replaces the generic request activity with `HTTP {RequestMethod} {RequestPath} responded {StatusCode}` |
+| ASP.NET Core request | `Instrument.AspNetCoreRequests()` replaces the generic request activity with `HTTP {RequestMethod} {RequestPath} responded {StatusCode}`. `InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, Warning)` keeps the `Microsoft` Warning override from replacing that span with a line that says only `POST` |
 | `HttpClient` | The default SerilogTracing instrumentor adds the `System.Net.Http` span and `SocketsHttpHandler` propagates `traceparent` to the loopback call |
 | EF Core | `EfCoreCommandActivityInstrumentor` bridges the `Microsoft.EntityFrameworkCore` diagnostic events into `EF {Operation} {Database}` spans |
 | SQL Server | `Instrument.SqlClientCommands()` is registered for `Microsoft.Data.SqlClient` commands; SQLite is used in the runnable sample so no SQL Server is required |
@@ -192,7 +192,7 @@
 <tbody>
 <tr>
 <td>ASP.NET Core request</td>
-<td><code translate="no" v-pre>Instrument.AspNetCoreRequests()</code> replaces the generic request activity with <code translate="no" v-pre>HTTP {RequestMethod} {RequestPath} responded {StatusCode}</code></td>
+<td><code translate="no" v-pre>Instrument.AspNetCoreRequests()</code> replaces the generic request activity with <code translate="no" v-pre>HTTP {RequestMethod} {RequestPath} responded {StatusCode}</code>. <code translate="no" v-pre>InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, Warning)</code> keeps the <code translate="no" v-pre>Microsoft</code> Warning override from replacing that span with a line that says only <code translate="no" v-pre>POST</code></td>
 </tr>
 <tr>
 <td><code translate="no" v-pre>HttpClient</code></td>
@@ -277,6 +277,9 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 using var listener = new ActivityListenerConfiguration()
+    // The Microsoft override is Warning. An Information initial level makes the
+    // listener return None, and ASP.NET then logs an activity named only &quot;POST&quot;.
+    .InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =&gt;
     {
         options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;;

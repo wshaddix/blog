@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717272503">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851717976735">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851717272503" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851717976735" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717272503" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717272503" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851717976735" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851717976735" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -176,12 +176,14 @@
 <p>The equivalent settings live on <code translate="no" v-pre>HttpRequestInActivityInstrumentationOptions</code>:</p>
 <ul>
 <li>Set <code translate="no" v-pre>MessageTemplate</code> to <code translate="no" v-pre>&quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;</code> to keep the same line as the <code translate="no" v-pre>UseSerilogRequestLogging</code> sample. The duration is printed by the formatter with <code translate="no" v-pre>Milliseconds(Elapsed())</code> rather than through the template.</li>
-<li>Use <code translate="no" v-pre>PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;)</code> to drop health probes. The request span never starts, so it writes no line.</li>
-<li>Use <code translate="no" v-pre>GetRequestProperties</code> or <code translate="no" v-pre>GetResponseProperties</code> when the property needs the request or response at that moment. Set tags on <code translate="no" v-pre>Activity.Current</code> from middleware for values such as <code translate="no" v-pre>TenantId</code> and <code translate="no" v-pre>UserId</code>; tags stay on the span after the middleware&#x27;s <code translate="no" v-pre>LogContext</code> scope ends.</li>
+<li>Use <code translate="no" v-pre>PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;)</code> to drop health probes. The request span never starts, so it writes no line. The same filter is where the favicon and static files stay out.</li>
+<li>Use <code translate="no" v-pre>GetRequestProperties</code> or <code translate="no" v-pre>GetResponseProperties</code> when the property needs the request or response at that moment. Set tags on <code translate="no" v-pre>Activity.Current</code> from middleware for values such as <code translate="no" v-pre>TenantId</code> and <code translate="no" v-pre>UserId</code>; tags stay on the span after the middleware&#x27;s <code translate="no" v-pre>LogContext</code> scope ends. <code translate="no" v-pre>GetRequestProperties</code> runs before authentication and forwarded headers. Put <code translate="no" v-pre>UserId</code> and the client IP in <code translate="no" v-pre>GetResponseProperties</code>, and copy <code translate="no" v-pre>RequestMethod</code> and <code translate="no" v-pre>RequestPath</code> yourself because a custom callback replaces those defaults. Until forwarded headers have accepted <code translate="no" v-pre>X-Forwarded-For</code>, the socket address is the client IP.</li>
+<li>Set <code translate="no" v-pre>InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, LogEventLevel.Warning)</code> on the listener when the logger override for <code translate="no" v-pre>Microsoft</code> is Warning. Without it the listener returns <code translate="no" v-pre>None</code> before sampling, and ASP.NET logs an activity whose message is only the HTTP method. See <a href="../tracing/#the-line-that-says-only-post">The line that says only POST</a>.</li>
 <li>A response of 500 or higher is an Error span. A 4xx response or a slow 200 is not automatically Warning. If that grading is a requirement, keep <code translate="no" v-pre>UseSerilogRequestLogging</code> for the completion line or emit an explicit Warning when the policy says so.</li>
 </ul>
 <div id="with-serilogtracing-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .InitialLevel.Override(&quot;Microsoft.AspNetCore&quot;, LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =&gt;
     {
         options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;;

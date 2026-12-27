@@ -10,7 +10,7 @@ The token rule matches the correlation header. A newline or a paragraph of text 
 
 `EnrichDiagnosticContext` on the request logger copies the same items onto the completion line. That callback still has the `HttpContext` after the tenant middleware returns, which is what puts `TenantId` on the completion event even if you later move the middleware.
 
-With [SerilogTracing](/building-a-saas/logging/tracing), the request completion event is the ASP.NET Core request span. The `LogContext` scope in the middleware is gone by the time the span stops, so also set `Activity.Current?.SetTag("TenantId", tenantId)` and `Activity.Current?.SetTag("UserId", userId)` while the request is running. Application log lines still use the `LogContext` properties; the span keeps the tags.
+With [SerilogTracing](/building-a-saas/logging/tracing), the request completion event is the ASP.NET Core request span. The `LogContext` scope in the middleware is gone by the time the span stops, so also set `Activity.Current?.SetTag("TenantId", tenantId)` and `Activity.Current?.SetTag("UserId", userId)` while the request is running. Application log lines still use the `LogContext` properties; the span keeps the tags. A user id that authentication assigns later is missing when the span starts. Copy `UserId`, and the client IP after forwarded headers have run, in `GetResponseProperties`. `GetRequestProperties` runs too early for either value.
 
 ## What stays off the line
 

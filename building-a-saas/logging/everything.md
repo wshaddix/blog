@@ -14,7 +14,7 @@ Save the sample as `logging-everything.cs` and run `dotnet run logging-everythin
 
 | Source | How it gets into the trace |
 | --- | --- |
-| ASP.NET Core request | `Instrument.AspNetCoreRequests()` replaces the generic request activity with `HTTP {RequestMethod} {RequestPath} responded {StatusCode}` |
+| ASP.NET Core request | `Instrument.AspNetCoreRequests()` replaces the generic request activity with `HTTP {RequestMethod} {RequestPath} responded {StatusCode}`. `InitialLevel.Override("Microsoft.AspNetCore", Warning)` keeps the `Microsoft` Warning override from replacing that span with a line that says only `POST` |
 | `HttpClient` | The default SerilogTracing instrumentor adds the `System.Net.Http` span and `SocketsHttpHandler` propagates `traceparent` to the loopback call |
 | EF Core | `EfCoreCommandActivityInstrumentor` bridges the `Microsoft.EntityFrameworkCore` diagnostic events into `EF {Operation} {Database}` spans |
 | SQL Server | `Instrument.SqlClientCommands()` is registered for `Microsoft.Data.SqlClient` commands; SQLite is used in the runnable sample so no SQL Server is required |
@@ -82,6 +82,9 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 using var listener = new ActivityListenerConfiguration()
+    // The Microsoft override is Warning. An Information initial level makes the
+    // listener return None, and ASP.NET then logs an activity named only "POST".
+    .InitialLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .Instrument.AspNetCoreRequests(options =>
     {
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode}";
