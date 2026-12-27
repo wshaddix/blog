@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -293,9 +293,13 @@ sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
 [23:09:13 WRN] Export skipped a row with no tenant
 testing sample passed with 5 stored events</code></pre>
 </doc-codeblock></div>
+<h2 id="testing-spans">Testing spans</h2>
+<p>The same collecting sink tests tracing. A span is a stored event whose <code translate="no" v-pre>Properties</code> contain <code translate="no" v-pre>SpanStartTimestamp</code>; the event&#x27;s <code translate="no" v-pre>TraceId</code> and <code translate="no" v-pre>SpanId</code> are the trace and span ids, and <code translate="no" v-pre>Properties[&quot;ParentSpanId&quot;]</code> links it to its parent. <a href="../tracing-basics.cs">tracing-basics.cs</a> asserts that a manual <code translate="no" v-pre>StartActivity</code> span, a custom <code translate="no" v-pre>ActivitySource</code> span, and a nested logger span form one chain and carry their tags. <a href="../tracing-aspnet.cs">tracing-aspnet.cs</a> asserts incoming <code translate="no" v-pre>traceparent</code> behaviour, the health filter, the 500 error span, and tenant tags on the request span. Both run as single-file programs and fail with an exception if a link or property is missing.</p>
+<p>With SerilogTracing, a sampling check also proves that a suppressed trace still records the ordinary log event with its ids while omitting the span. The <a href="../tracing/#sinks-levels-and-sampling">tracing page</a> covers <code translate="no" v-pre>Sample.OneTraceIn()</code> and <code translate="no" v-pre>PostSamplingFilter</code>.</p>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../structured-logging/">Structured logging</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../redaction/">Redaction</a></li>
 <li>See <a href="../background-work/">Background work and cost</a></li>
 <li>See <a href="../aspnet-core/">ASP.NET Core integration</a></li>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -172,6 +172,7 @@
 <p>A service that logs an error and rethrows, and a handler that logs the same error, produces two stack traces for one failure. Known outcomes are not errors: a missing invoice returns 404 from the endpoint and is not logged as an exception. Unexpected exceptions bubble to <code translate="no" v-pre>IExceptionHandler</code>.</p>
 <p>The handler is a singleton. It logs with the request method and path, then writes the problem document and returns true. Returning true without writing a response leaves the client with an empty 404. <code translate="no" v-pre>UseExceptionHandler()</code> is what invokes the handlers. Registering the class alone does nothing.</p>
 <p><code translate="no" v-pre>UseSerilogRequestLogging</code> is outside the exception handler. The handler sets the status code, then the request logger records that status. The request line for a crash is Error. The handler&#x27;s own line is the one that carries the exception.</p>
+<p>With <a href="../tracing/">SerilogTracing</a>, the request span takes the place of that completion line. A response of 500 or higher marks the span as Error, and the handler&#x27;s error log is still the single event that carries the exception. The problem document keeps <code translate="no" v-pre>Activity.Current.TraceId</code>, which is the trace id on both the handler log and the request span. Do not register <code translate="no" v-pre>UseSerilogRequestLogging</code> as well or the request gets a second completion line.</p>
 <h2 id="the-problem-document">The problem document</h2>
 <p><code translate="no" v-pre>AddProblemDetails</code> is required so <code translate="no" v-pre>UseExceptionHandler()</code> has a fallback when no handler claims the exception. The handler in this sample always claims it and writes the body itself. The <code translate="no" v-pre>traceId</code> extension is <code translate="no" v-pre>Activity.Current.TraceId</code>, the same 32-character value printed as <code translate="no" v-pre>{TraceId}</code> on the log line. The response title is a fixed sentence. The exception message and the stack stay in the log.</p>
 <p>In Development the framework&#x27;s exception page can include the exception text. Run the sample with <code translate="no" v-pre>ASPNETCORE_ENVIRONMENT=Production</code> to see the body a customer receives.</p>
@@ -294,6 +295,7 @@ System.InvalidOperationException: The payment provider timed out.
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../request-logging/">Request logging</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../correlation/">Correlation</a></li>
 <li>See <a href="../../../csharp/aspnet-core/web-apis/error-handling/">Error handling</a></li>
 <li>See <a href="../../06-api-development/overview/">API development</a></li>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -172,17 +172,19 @@
 <li>A bootstrap logger exists before the host is built, startup failures are logged as fatal, and <code translate="no" v-pre>CloseAndFlushAsync</code> runs in <code translate="no" v-pre>finally</code>. See <a href="../bootstrap/">Bootstrap</a>.</li>
 <li><code translate="no" v-pre>AddSerilog</code> is registered once. <code translate="no" v-pre>Microsoft</code> and <code translate="no" v-pre>System</code> are Warning. <code translate="no" v-pre>Microsoft.Hosting.Lifetime</code> stays Information. See <a href="../aspnet-core/">ASP.NET Core integration</a>.</li>
 <li>Every line carries <code translate="no" v-pre>Application</code>, the build version, the machine, the environment, and the process id, and <code translate="no" v-pre>FromLogContext</code> is on.</li>
-<li>There is one request completion line. Health checks do not emit one. The query string is not part of the path. See <a href="../request-logging/">Request logging</a>.</li>
+<li>There is one request completion line. With SerilogTracing it is the ASP.NET Core request span; do not also register <code translate="no" v-pre>UseSerilogRequestLogging</code>. Health checks do not emit one. The query string is not part of the path. See <a href="../request-logging/">Request logging</a> and <a href="../tracing/#aspnet-core-request-spans">SerilogTracing</a>.</li>
 <li><code translate="no" v-pre>TraceId</code> from the current activity is the id you search. <code translate="no" v-pre>X-Correlation-ID</code> is stored only when the value passes the length and character check, and it is echoed unchanged. See <a href="../correlation/">Correlation</a>.</li>
-<li>Outbound <code translate="no" v-pre>HttpClient</code> calls continue <code translate="no" v-pre>traceparent</code>. Jobs carry the trace, the tenant, and the user on the message. See <a href="../background-work/">Background work</a>.</li>
+<li>A <code translate="no" v-pre>SerilogTracing</code> listener is created once after the logger, kept alive for the process lifetime, and disposed after the final flush. <code translate="no" v-pre>TraceToSharedLogger()</code> follows the bootstrap-to-final logger replacement. See <a href="../tracing/#setup">SerilogTracing</a>.</li>
+<li>Outbound <code translate="no" v-pre>HttpClient</code> calls produce a child span and continue <code translate="no" v-pre>traceparent</code> on a real socket. Jobs carry the trace, the tenant, and the user on the message, and the worker continues the trace with a parent <code translate="no" v-pre>ActivityContext</code>. See <a href="../tracing/#httpclient">SerilogTracing</a> and <a href="../background-work/">Background work</a>.</li>
+<li>EF Core, SQL Server, and custom <code translate="no" v-pre>ActivitySource</code> spans appear under the request span. EF Core uses the <code translate="no" v-pre>Microsoft.EntityFrameworkCore</code> diagnostic bridge; SQL Server registers <code translate="no" v-pre>SqlClientCommands()</code>. Span tags include the tenant and user where the request has them. See <a href="../tracing/#ef-core">SerilogTracing</a>.</li>
 <li>Tenant id and user id are on every line of a tenant request. A line never includes another tenant&#x27;s payload. See <a href="../tenants/">Tenants and users</a>.</li>
 <li>Messages use templates. Hot paths use <code translate="no" v-pre>[LoggerMessage]</code>. See <a href="../structured-logging/">Structured logging</a>.</li>
 <li>Passwords, tokens, connection strings, card data, and <code translate="no" v-pre>Authorization</code> headers cannot be found in a test sink. See <a href="../redaction/">Redaction</a>.</li>
-<li>Production stdout is compact JSON. A rolling file, if you keep one, has a size cap and a retention cap and sits behind the async sink. Seq is local only. OTLP is the export, with <code translate="no" v-pre>service.name</code> set. <code translate="no" v-pre>SelfLog</code> is enabled. A text formatter cannot be split into a forged second line. See <a href="../sinks/">Sinks</a>.</li>
+<li>Production stdout is compact JSON. A rolling file, if you keep one, has a size cap and a retention cap and sits behind the async sink. Seq is local only. OTLP is the export, with <code translate="no" v-pre>service.name</code> set; spans go to the collector&#x27;s traces endpoint. <code translate="no" v-pre>SelfLog</code> is enabled. A text formatter cannot be split into a forged second line. See <a href="../sinks/">Sinks</a>.</li>
 <li>An unknown exception is logged once. The problem document carries the same trace id and does not carry the exception message. See <a href="../exceptions/">Exceptions</a>.</li>
-<li>Information logs are not written per row. Warnings on a sampled source are kept. See <a href="../testing/">Testing</a>.</li>
+<li>Information logs are not written per row. Warnings on a sampled source are kept. Trace sampling is configured on the listener; sampled-out traces still write their ordinary log events with ids. Broad <code translate="no" v-pre>Microsoft</code>/<code translate="no" v-pre>System</code> level overrides do not accidentally hide the spans you need. See <a href="../testing/">Testing</a> and <a href="../tracing/#sinks-levels-and-sampling">SerilogTracing</a>.</li>
 </ol>
-<p>The <a href="../everything/">combined sample</a> is the same pipeline in one file: bootstrap, levels, enrichers, correlation, tenant, request logging, a worker that continues the trace, outbound headers, redaction of a signup password, and the exception handler.</p>
+<p>The <a href="../everything/">combined sample</a> is the same pipeline in one file: bootstrap, levels, enrichers, correlation, tenant, SerilogTracing request spans, <code translate="no" v-pre>HttpClient</code> and EF Core spans, SQL Server instrumentation registration, a custom <code translate="no" v-pre>ActivitySource</code>, a worker that continues the trace, outbound headers, redaction of a signup password, and the exception handler.</p>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../overview/">Logging overview</a></li>
@@ -199,7 +201,7 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">Combined sample</span>
             </div>
-            <p class="card-compact-description">The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.</p>
+            <p class="card-compact-description">The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.</p>
         </div>
     </a>
 </div>

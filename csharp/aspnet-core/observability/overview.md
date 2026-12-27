@@ -29,7 +29,7 @@ One pipeline for all three, and an exporter per environment.
 
 ## Correlation
 
-A trace id on the request, the log, and the downstream call.
+A trace id on the request, the log, and the downstream call. The [SerilogTracing](/building-a-saas/logging/tracing) page shows the billing API's Serilog-based setup with ASP.NET Core request spans, `HttpClient`, EF Core, and SQL Server.
 
 ## What to measure
 

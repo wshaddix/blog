@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>Combined sample</title>
     <meta name="title" content="Combined sample">
-    <meta name="description" content="The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.">
+    <meta name="description" content="The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/building-a-saas/logging/everything/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/building-a-saas/logging/everything/">
     <meta property="og:title" content="Combined sample">
-    <meta property="og:description" content="The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.">
+    <meta property="og:description" content="The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/building-a-saas/logging/everything/">
     <meta name="twitter:title" content="Combined sample">
-    <meta name="twitter:description" content="The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.">
+    <meta name="twitter:description" content="The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -167,50 +167,132 @@
 
                 <!-- Page content  -->
 <h1 id="combined-sample">Combined sample</h1>
-<p>The billing API&#x27;s logging pipeline in one file, from the bootstrap logger through the worker that continues the request&#x27;s trace.</p>
+<p>The billing API&#x27;s logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request&#x27;s trace with a SerilogTracing span.</p>
 <h2 id="what-one-request-shows">What one request shows</h2>
-<p><code translate="no" v-pre>POST /invoices/{invoiceId}/pay</code> with a tenant, a user, and a correlation id writes the payment, then the worker, on the same trace id. The response body repeats both trace ids so you can see they match. <code translate="no" v-pre>GET /receipts/{invoiceId}</code> records the outbound <code translate="no" v-pre>traceparent</code>. <code translate="no" v-pre>POST /accounts/reset</code> stores the signup with the password masked. <code translate="no" v-pre>GET /invoices/boom</code> returns a problem document and a single error log. <code translate="no" v-pre>GET /health</code> returns 200 and does not produce a completion line.</p>
-<p>Save the sample as <code translate="no" v-pre>logging-everything.cs</code> and run <code translate="no" v-pre>dotnet run logging-everything.cs</code>.</p>
-<div id="what-one-request-shows-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
+<p><code translate="no" v-pre>POST /invoices/{invoiceId}/pay</code> with a tenant, a user, and a correlation id writes the payment inside a request span, starts a <code translate="no" v-pre>Pay invoice</code> span, and hands the span id to the worker. The worker starts a consumer span with the same trace id. The response body repeats both trace ids so you can see they match.</p>
+<p><code translate="no" v-pre>GET /invoices/{invoiceId}</code> queries SQLite through EF Core inside a custom <code translate="no" v-pre>ActivitySource</code> span and returns the invoice. <code translate="no" v-pre>GET /receipts/{invoiceId}</code> posts to the app&#x27;s own <code translate="no" v-pre>/internal/receipts/{invoiceId}</code> endpoint over a real loopback socket; the response carries the <code translate="no" v-pre>traceparent</code>, <code translate="no" v-pre>X-Trace-Id</code>, and <code translate="no" v-pre>X-Correlation-ID</code> the client sent, so the outbound <code translate="no" v-pre>HttpClient</code> span and the receiving request span share the same trace. <code translate="no" v-pre>POST /accounts/reset</code> stores the signup with the password masked. <code translate="no" v-pre>GET /invoices/boom</code> returns a problem document and one error log. <code translate="no" v-pre>GET /health</code> returns 200 and produces no request span.</p>
+<p>Save the sample as <code translate="no" v-pre>logging-everything.cs</code> and run <code translate="no" v-pre>dotnet run logging-everything.cs</code>. It listens on <code translate="no" v-pre>http://127.0.0.1:5180</code> so the <code translate="no" v-pre>receipts</code> client can call its own internal endpoint.</p>
+<h2 id="tracing-sources-in-this-sample">Tracing sources in this sample</h2>
+<retype-table copy-text="| Source | How it gets into the trace |
+| --- | --- |
+| ASP.NET Core request | `Instrument.AspNetCoreRequests()` replaces the generic request activity with `HTTP {RequestMethod} {RequestPath} responded {StatusCode}` |
+| `HttpClient` | The default SerilogTracing instrumentor adds the `System.Net.Http` span and `SocketsHttpHandler` propagates `traceparent` to the loopback call |
+| EF Core | `EfCoreCommandActivityInstrumentor` bridges the `Microsoft.EntityFrameworkCore` diagnostic events into `EF {Operation} {Database}` spans |
+| SQL Server | `Instrument.SqlClientCommands()` is registered for `Microsoft.Data.SqlClient` commands; SQLite is used in the runnable sample so no SQL Server is required |
+| Custom `ActivitySource` | `BillingTelemetry.ActivitySource` creates `Pay invoice` and `Load invoice` spans |
+| Manual span and worker | `Log.Logger.StartActivity()` writes the `Send invoice` consumer span under the request span's `ActivityContext` |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Source</th>
+<th>How it gets into the trace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ASP.NET Core request</td>
+<td><code translate="no" v-pre>Instrument.AspNetCoreRequests()</code> replaces the generic request activity with <code translate="no" v-pre>HTTP {RequestMethod} {RequestPath} responded {StatusCode}</code></td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>HttpClient</code></td>
+<td>The default SerilogTracing instrumentor adds the <code translate="no" v-pre>System.Net.Http</code> span and <code translate="no" v-pre>SocketsHttpHandler</code> propagates <code translate="no" v-pre>traceparent</code> to the loopback call</td>
+</tr>
+<tr>
+<td>EF Core</td>
+<td><code translate="no" v-pre>EfCoreCommandActivityInstrumentor</code> bridges the <code translate="no" v-pre>Microsoft.EntityFrameworkCore</code> diagnostic events into <code translate="no" v-pre>EF {Operation} {Database}</code> spans</td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td><code translate="no" v-pre>Instrument.SqlClientCommands()</code> is registered for <code translate="no" v-pre>Microsoft.Data.SqlClient</code> commands; SQLite is used in the runnable sample so no SQL Server is required</td>
+</tr>
+<tr>
+<td>Custom <code translate="no" v-pre>ActivitySource</code></td>
+<td><code translate="no" v-pre>BillingTelemetry.ActivitySource</code> creates <code translate="no" v-pre>Pay invoice</code> and <code translate="no" v-pre>Load invoice</code> spans</td>
+</tr>
+<tr>
+<td>Manual span and worker</td>
+<td><code translate="no" v-pre>Log.Logger.StartActivity()</code> writes the <code translate="no" v-pre>Send invoice</code> consumer span under the request span&#x27;s <code translate="no" v-pre>ActivityContext</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>The SQL Server registration is harmless without a SQL Server command; in an application whose provider is SQL Server it starts producing command spans as soon as <code translate="no" v-pre>Microsoft.Data.SqlClient</code> executes one. The EF Core instrumentor is in the file so the sample runs with SQLite; keep it as-is for another provider.</p>
+<h2 id="the-code">The code</h2>
+<div id="the-code-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:property PublishAot=false
+#:sdk Microsoft.NET.Sdk.Web
 #:package Serilog.AspNetCore@11.0.1
+#:package SerilogTracing@2.5.1
+#:package SerilogTracing.Instrumentation.AspNetCore@2.5.1
+#:package SerilogTracing.Instrumentation.SqlClient@2.5.1
+#:package SerilogTracing.Expressions@2.5.1
 #:package Serilog.Enrichers.Environment@3.0.1
 #:package Serilog.Enrichers.Process@3.0.0
 #:package Serilog.Expressions@5.1.1
+#:package Microsoft.EntityFrameworkCore.Sqlite@11.0.1
 #:package Microsoft.Extensions.Compliance.Redaction@11.1.0
 #:package Microsoft.Extensions.Telemetry@11.1.0
 #:package System.Text.Json@11.0.1
 
+using System.Data.Common;
 using System.Diagnostics;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Diagnostics;
-using System.Net;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using System.Threading.Channels;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
 using Serilog;
 using Serilog.Context;
 using Serilog.Events;
+using Serilog.Parsing;
+using Serilog.Templates;
+using Serilog.Templates.Themes;
+using SerilogTracing;
+using SerilogTracing.Expressions;
+using SerilogTracing.Instrumentation;
 
-// The billing API's logging pipeline in one file: bootstrap, levels, enrichers,
-// request logging, correlation, tenant, outbound calls, a worker, redaction, and problem details.
+// The billing API's logging and tracing pipeline in one file: bootstrap, levels, enrichers,
+// SerilogTracing for ASP.NET Core requests, HttpClient, EF Core, SQL Server, custom spans,
+// tenant and correlation properties, a worker, redaction, and problem details.
 // Save as logging-everything.cs and run: dotnet run logging-everything.cs
 
 AppContext.SetSwitch(&quot;Serilog.Capturing.IsStructureValueSupported&quot;, true);
 
 var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? &quot;1.0.0&quot;;
+var formatter = new ExpressionTemplate(
+    &quot;[{@t:HH:mm:ss} {@l:u3}] trace={@tr} span={@sp} &quot; +
+    &quot;{#if IsRootSpan()}└─ {#else if IsSpan()}├─ {#else if @sp is not null}│ {#else}◇ {#end}&quot; +
+    &quot;{@m}{#if IsSpan()} ({Milliseconds(Elapsed()):0.###} ms){#end}
+{@x}&quot;,
+    theme: TemplateTheme.Code,
+    nameResolver: new TracingNameResolver());
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
-    .WriteTo.Console()
+    .WriteTo.Console(formatter)
     .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .Instrument.AspNetCoreRequests(options =&gt;
+    {
+        options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;;
+        options.IncomingTraceParent = IncomingTraceParent.Accept;
+        options.PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;);
+    })
+    .Instrument.With(new EfCoreCommandActivityInstrumentor())
+    .Instrument.SqlClientCommands()
+    .TraceToSharedLogger();
 
 try
 {
     Log.Information(&quot;Bootstrap logger is ready&quot;);
 
     var builder = WebApplication.CreateBuilder(args);
+    builder.WebHost.UseUrls(&quot;http://127.0.0.1:5180&quot;);
     builder.Services.ConfigureHttpJsonOptions(options =&gt;
         options.SerializerOptions.TypeInfoResolverChain.Insert(0, BillingJsonContext.Default));
     builder.Logging.ClearProviders();
@@ -223,55 +305,65 @@ try
         .MinimumLevel.Override(&quot;Microsoft&quot;, LogEventLevel.Warning)
         .MinimumLevel.Override(&quot;Microsoft.Hosting.Lifetime&quot;, LogEventLevel.Information)
         .MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)
+        .MinimumLevel.Override(&quot;System.Net.Http&quot;, LogEventLevel.Information)
+        .MinimumLevel.Override(&quot;Experimental.System.Net&quot;, LogEventLevel.Warning)
+        .Filter.ByExcluding(logEvent =&gt;
+            logEvent.Properties.TryGetValue(&quot;SourceContext&quot;, out var source) &amp;&amp;
+            source.ToString().Contains(&quot;System.Net.Http&quot;, StringComparison.Ordinal) &amp;&amp;
+            !logEvent.Properties.ContainsKey(&quot;SpanStartTimestamp&quot;))
+        .Filter.ByExcluding(&quot;RequestPath like '/health%'&quot;)
         .Enrich.FromLogContext()
         .Enrich.WithMachineName()
         .Enrich.WithEnvironmentName()
         .Enrich.WithProcessId()
         .Enrich.WithProperty(&quot;Application&quot;, &quot;Billing&quot;)
         .Enrich.WithProperty(&quot;Version&quot;, version)
-        .Filter.ByExcluding(&quot;RequestPath like '/health%'&quot;)
         .Destructure.ByTransforming&lt;Signup&gt;(signup =&gt; new { signup.Email, Password = &quot;****&quot; })
-        .WriteTo.Console(outputTemplate:
-            &quot;[{Timestamp:HH:mm:ss} {Level:u3}] trace={TraceId} {Message:lj} {Properties:j}{NewLine}{Exception}&quot;));
+        .WriteTo.Console(formatter));
 
-    builder.Services.AddProblemDetails();
+    var dbPath = Path.Combine(Path.GetTempPath(), &quot;billing-everything.db&quot;);
+    File.Delete(dbPath);
+    builder.Services.AddDbContext&lt;BillingDb&gt;(options =&gt; options.UseSqlite($&quot;Data Source={dbPath}&quot;));
+    builder.Services.AddProblemDetails(options =&gt;
+    {
+        options.CustomizeProblemDetails = context =&gt;
+        {
+            context.ProblemDetails.Extensions[&quot;traceId&quot;] =
+                Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
+        };
+    });
     builder.Services.AddExceptionHandler&lt;BillingExceptionHandler&gt;();
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddSingleton&lt;InvoiceQueue&gt;();
     builder.Services.AddHostedService&lt;InvoiceWorker&gt;();
     builder.Services.AddTransient&lt;OutboundCorrelationHandler&gt;();
-    builder.Services.AddHttpClient(&quot;receipts&quot;, client =&gt; client.BaseAddress = new Uri(&quot;http://receipts.internal&quot;))
-        .AddHttpMessageHandler&lt;OutboundCorrelationHandler&gt;()
-        .ConfigurePrimaryHttpMessageHandler(() =&gt; new RecordingHandler());
+    builder.Services.AddHttpClient(&quot;receipts&quot;, client =&gt; client.BaseAddress = new Uri(&quot;http://127.0.0.1:5180&quot;))
+        .AddHttpMessageHandler&lt;OutboundCorrelationHandler&gt;();
 
     var app = builder.Build();
-    app.Use(CorrelationMiddleware);
-    app.UseSerilogRequestLogging(options =&gt;
+
+    using (var scope = app.Services.CreateScope())
     {
-        options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms&quot;;
-        options.IncludeQueryInRequestPath = false;
-        options.GetLevel = (httpContext, elapsed, exception) =&gt;
-        {
-            if (httpContext.Request.Path.StartsWithSegments(&quot;/health&quot;))
-                return LogEventLevel.Verbose;
-            if (exception is not null || httpContext.Response.StatusCode &gt;= 500)
-                return LogEventLevel.Error;
-            if (httpContext.Response.StatusCode &gt;= 400 || elapsed &gt;= 1000)
-                return LogEventLevel.Warning;
-            return LogEventLevel.Information;
-        };
-        options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =&gt;
-        {
-            diagnosticContext.Set(&quot;TenantId&quot;, httpContext.Items[&quot;TenantId&quot;]);
-            diagnosticContext.Set(&quot;UserId&quot;, httpContext.Items[&quot;UserId&quot;]);
-            diagnosticContext.Set(&quot;EndpointName&quot;, httpContext.GetEndpoint()?.DisplayName);
-            diagnosticContext.Set(&quot;ClientIp&quot;, httpContext.Connection.RemoteIpAddress?.ToString());
-        };
-    });
+        var db = scope.ServiceProvider.GetRequiredService&lt;BillingDb&gt;();
+        await db.Database.EnsureCreatedAsync();
+        db.Invoices.AddRange(
+            new Invoice { Id = &quot;inv_5&quot;, Amount = 42.50m },
+            new Invoice { Id = &quot;inv_7&quot;, Amount = 19.00m });
+        await db.SaveChangesAsync();
+    }
+
+    app.Use(CorrelationMiddleware);
     app.UseExceptionHandler();
     app.Use(TenantMiddleware);
 
     app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok(new HealthStatus(&quot;Healthy&quot;)));
+
+    app.MapPost(&quot;/internal/receipts/{invoiceId}&quot;, (string invoiceId, HttpContext httpContext) =&gt;
+        Results.Ok(new OutboundCall(
+            invoiceId,
+            httpContext.Request.Headers[&quot;traceparent&quot;].ToString(),
+            httpContext.Request.Headers[&quot;X-Trace-Id&quot;].ToString(),
+            httpContext.Request.Headers[&quot;X-Correlation-ID&quot;].ToString())));
 
     app.MapPost(&quot;/invoices/{invoiceId}/pay&quot;, async (
         string invoiceId,
@@ -279,6 +371,10 @@ try
         InvoiceQueue queue,
         ILoggerFactory loggerFactory) =&gt;
     {
+        using var activity = BillingTelemetry.ActivitySource.StartActivity(&quot;Pay invoice&quot;);
+        activity?.SetTag(&quot;InvoiceId&quot;, invoiceId);
+        activity?.SetTag(&quot;TenantId&quot;, httpContext.Items[&quot;TenantId&quot;]);
+
         var logger = loggerFactory.CreateLogger(&quot;Billing.Invoices&quot;);
         logger.LogInformation(&quot;Marked invoice {InvoiceId} paid&quot;, invoiceId);
 
@@ -306,23 +402,26 @@ try
     app.MapGet(&quot;/receipts/{invoiceId}&quot;, async (string invoiceId, IHttpClientFactory httpClientFactory, IHttpContextAccessor accessor) =&gt;
     {
         var client = httpClientFactory.CreateClient(&quot;receipts&quot;);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $&quot;/receipts/{invoiceId}&quot;);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $&quot;/internal/receipts/{invoiceId}&quot;);
         if (accessor.HttpContext?.Items[&quot;CorrelationId&quot;] is string correlationId)
             request.Options.Set(OutboundCorrelationHandler.CorrelationIdOption, correlationId);
 
         using var response = await client.SendAsync(request);
-        var sent = RecordingHandler.LastHeaders ?? new Dictionary&lt;string, string&gt;();
-        return Results.Ok(new OutboundCall(
-            invoiceId,
-            sent.GetValueOrDefault(&quot;traceparent&quot;),
-            sent.GetValueOrDefault(&quot;X-Trace-Id&quot;),
-            sent.GetValueOrDefault(&quot;X-Correlation-ID&quot;)));
+        var call = await response.Content.ReadFromJsonAsync(BillingJsonContext.Default.OutboundCall);
+        return Results.Ok(call);
     });
 
-    app.MapGet(&quot;/invoices/{invoiceId}&quot;, (string invoiceId) =&gt;
-        invoiceId == &quot;boom&quot;
-            ? throw new InvalidOperationException(&quot;The payment provider timed out.&quot;)
-            : Results.Ok(new InvoiceBody(invoiceId)));
+    app.MapGet(&quot;/invoices/{invoiceId}&quot;, async (string invoiceId, BillingDb db) =&gt;
+    {
+        if (invoiceId == &quot;boom&quot;)
+            throw new InvalidOperationException(&quot;The payment provider timed out.&quot;);
+
+        using var activity = BillingTelemetry.ActivitySource.StartActivity(&quot;Load invoice&quot;);
+        activity?.SetTag(&quot;InvoiceId&quot;, invoiceId);
+
+        var invoice = await db.Invoices.SingleOrDefaultAsync(item =&gt; item.Id == invoiceId);
+        return Results.Ok(new InvoiceBody(invoiceId, invoice?.Amount ?? 0));
+    });
 
     await app.RunAsync();
 }
@@ -348,10 +447,11 @@ static async Task CorrelationMiddleware(HttpContext context, RequestDelegate nex
     context.Items[&quot;CorrelationId&quot;] = correlationId;
     context.Response.Headers[&quot;X-Trace-Id&quot;] = traceId;
     if (correlationId is not null)
+    {
         context.Response.Headers[headerName] = correlationId;
+        activity?.SetTag(&quot;CorrelationId&quot;, correlationId);
+    }
 
-    using (LogContext.PushProperty(&quot;TraceId&quot;, traceId))
-    using (LogContext.PushProperty(&quot;SpanId&quot;, activity?.SpanId.ToString()))
     using (correlationId is null ? null : LogContext.PushProperty(&quot;CorrelationId&quot;, correlationId))
     {
         await next(context);
@@ -360,7 +460,8 @@ static async Task CorrelationMiddleware(HttpContext context, RequestDelegate nex
 
 static async Task TenantMiddleware(HttpContext context, RequestDelegate next)
 {
-    if (context.Request.Path.StartsWithSegments(&quot;/health&quot;))
+    if (context.Request.Path.StartsWithSegments(&quot;/health&quot;) ||
+        context.Request.Path.StartsWithSegments(&quot;/internal&quot;))
     {
         await next(context);
         return;
@@ -377,6 +478,8 @@ static async Task TenantMiddleware(HttpContext context, RequestDelegate next)
 
     context.Items[&quot;TenantId&quot;] = tenantId;
     context.Items[&quot;UserId&quot;] = userId;
+    Activity.Current?.SetTag(&quot;TenantId&quot;, tenantId);
+    Activity.Current?.SetTag(&quot;UserId&quot;, userId);
     using (LogContext.PushProperty(&quot;TenantId&quot;, tenantId))
     using (LogContext.PushProperty(&quot;UserId&quot;, userId))
     {
@@ -400,7 +503,7 @@ static bool IsSafeToken(string? value)
 
 internal sealed record Signup(string Email, string Password);
 internal sealed record HealthStatus(string Status);
-internal sealed record InvoiceBody(string InvoiceId);
+internal sealed record InvoiceBody(string InvoiceId, decimal Amount);
 internal sealed record PaymentResult(string InvoiceId, string TenantId, string UserId, string TraceId, string WorkerTrace);
 internal sealed record OutboundCall(string InvoiceId, string? Traceparent, string? TraceId, string? CorrelationId);
 
@@ -411,6 +514,22 @@ internal sealed record OutboundCall(string InvoiceId, string? Traceparent, strin
 [JsonSerializable(typeof(PaymentResult))]
 [JsonSerializable(typeof(OutboundCall))]
 internal partial class BillingJsonContext : JsonSerializerContext;
+
+static class BillingTelemetry
+{
+    public static ActivitySource ActivitySource { get; } = new(&quot;Billing.Invoices&quot;);
+}
+
+sealed class BillingDb(DbContextOptions&lt;BillingDb&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Invoice&gt; Invoices =&gt; Set&lt;Invoice&gt;();
+}
+
+sealed class Invoice
+{
+    public string Id { get; set; } = &quot;&quot;;
+    public decimal Amount { get; set; }
+}
 
 static class DataTaxonomy
 {
@@ -474,25 +593,42 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger&lt;InvoiceWorker&gt; logg
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var job in queue.Reader.ReadAllAsync(stoppingToken))
+        try
         {
-            var parentTrace = ActivityTraceId.CreateFromString(job.TraceId);
-            var parentSpan = ActivitySpanId.CreateFromString(job.ParentSpanId);
-            using var activity = new Activity(&quot;InvoiceJob&quot;);
-            activity.SetParentId(parentTrace, parentSpan, ActivityTraceFlags.Recorded);
-            activity.Start();
+            await foreach (var job in queue.Reader.ReadAllAsync(stoppingToken))
+            {
+                var parentContext = new ActivityContext(
+                    ActivityTraceId.CreateFromString(job.TraceId),
+                    ActivitySpanId.CreateFromString(job.ParentSpanId),
+                    ActivityTraceFlags.Recorded,
+                    isRemote: true);
 
-            using (logger.BeginScope(new Dictionary&lt;string, object&gt;
-            {
-                [&quot;TenantId&quot;] = job.TenantId,
-                [&quot;UserId&quot;] = job.UserId,
-                [&quot;CorrelationId&quot;] = job.CorrelationId
-            }))
-            {
-                logger.LogInformation(&quot;Sending invoice {InvoiceId}&quot;, job.InvoiceId);
+                using var activity = Log.Logger.StartActivity(
+                    ActivityKind.Consumer,
+                    parentContext,
+                    LogEventLevel.Information,
+                    &quot;Send invoice {InvoiceId}&quot;,
+                    job.InvoiceId);
+                activity.AddProperty(&quot;TenantId&quot;, job.TenantId);
+                activity.AddProperty(&quot;UserId&quot;, job.UserId);
+                activity.AddProperty(&quot;CorrelationId&quot;, job.CorrelationId);
+
+                using (logger.BeginScope(new Dictionary&lt;string, object&gt;
+                {
+                    [&quot;TenantId&quot;] = job.TenantId,
+                    [&quot;UserId&quot;] = job.UserId,
+                    [&quot;CorrelationId&quot;] = job.CorrelationId
+                }))
+                {
+                    logger.LogInformation(&quot;Sending invoice {InvoiceId}&quot;, job.InvoiceId);
+                }
+
+                activity.Complete();
+                job.Completed.TrySetResult(activity.Activity?.TraceId.ToString() ?? job.TraceId);
             }
-
-            job.Completed.TrySetResult(activity.TraceId.ToString());
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
         }
     }
 }
@@ -522,31 +658,179 @@ sealed class OutboundCorrelationHandler : DelegatingHandler
     }
 }
 
-sealed class RecordingHandler : HttpMessageHandler
+sealed class EfCoreCommandActivityInstrumentor : IActivityInstrumentor, IInstrumentationEventObserver
 {
-    public static Dictionary&lt;string, string&gt;? LastHeaders { get; private set; }
+    const string DiagnosticListenerName = &quot;Microsoft.EntityFrameworkCore&quot;;
+    const string CommandExecuting = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandExecuting&quot;;
+    const string CommandExecuted = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandExecuted&quot;;
+    const string CommandError = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandError&quot;;
+    const string CommandCanceled = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandCanceled&quot;;
 
-    protected override Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    static readonly ActivitySource ActivitySource = new(&quot;Billing.EntityFrameworkCore&quot;);
+    static readonly MessageTemplate MessageTemplate = new MessageTemplateParser().Parse(&quot;EF {Operation} {Database}&quot;);
+
+    public bool ShouldSubscribeTo(string diagnosticListenerName) =&gt;
+        diagnosticListenerName == DiagnosticListenerName;
+
+    public void InstrumentActivity(Activity activity, string eventName, object eventArgs)
     {
-        LastHeaders = request.Headers.ToDictionary(
-            header =&gt; header.Key,
-            header =&gt; string.Join(',', header.Value),
-            StringComparer.OrdinalIgnoreCase);
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    }
+
+    public void OnNext(string eventName, object? eventArgs)
+    {
+        switch (eventName)
+        {
+            case CommandExecuting:
+            {
+                var command = Get&lt;DbCommand&gt;(eventArgs, &quot;Command&quot;);
+                if (command is null)
+                    return;
+
+                var context = Get&lt;DbContext&gt;(eventArgs, &quot;Context&quot;);
+                var activity = ActivitySource.StartActivity(&quot;EF query&quot;, ActivityKind.Client);
+                if (activity is null)
+                    return;
+
+                var database = command.Connection?.Database ?? &quot;&quot;;
+                var operation = OperationOf(command);
+                ActivityInstrumentation.SetMessageTemplateOverride(activity, MessageTemplate);
+                ActivityInstrumentation.SetLogEventProperties(
+                    activity,
+                    new LogEventProperty(&quot;Database&quot;, new ScalarValue(database)),
+                    new LogEventProperty(&quot;Operation&quot;, new ScalarValue(operation)),
+                    new LogEventProperty(&quot;Provider&quot;, new ScalarValue(context?.Database.ProviderName ?? command.GetType().FullName ?? &quot;unknown&quot;)));
+                activity.DisplayName = $&quot;EF {operation} {database}&quot;;
+                break;
+            }
+            case CommandExecuted:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                if (Get&lt;object&gt;(eventArgs, &quot;Result&quot;) is { } result)
+                    ActivityInstrumentation.SetLogEventProperty(activity, &quot;Result&quot;, new ScalarValue(result));
+
+                activity.Stop();
+                break;
+            }
+            case CommandError:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                if (Get&lt;Exception&gt;(eventArgs, &quot;Exception&quot;) is { } exception)
+                {
+                    ActivityInstrumentation.TrySetException(activity, exception);
+                    activity.SetStatus(ActivityStatusCode.Error, exception.Message);
+                }
+                else
+                {
+                    activity.SetStatus(ActivityStatusCode.Error);
+                }
+
+                activity.Stop();
+                break;
+            }
+            case CommandCanceled:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                activity.SetStatus(ActivityStatusCode.Error);
+                activity.Stop();
+                break;
+            }
+        }
+    }
+
+    static T? Get&lt;T&gt;(object? payload, string name) where T : class
+    {
+        if (payload is null)
+            return null;
+
+        var property = payload.GetType().GetProperty(
+            name,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        return property?.GetValue(payload) as T;
+    }
+
+    static string OperationOf(DbCommand command)
+    {
+        var text = command.CommandText.TrimStart();
+        var end = text.IndexOfAny([' ', '
+', '
+', '	']);
+        var word = end &lt; 0 ? text : text[..end];
+        return word.ToUpperInvariant() switch
+        {
+            &quot;SELECT&quot; or &quot;INSERT&quot; or &quot;UPDATE&quot; or &quot;DELETE&quot; or &quot;EXEC&quot; or &quot;PRAGMA&quot; or &quot;CREATE&quot; =&gt; word.ToUpperInvariant(),
+            _ =&gt; command.CommandType.ToString().ToUpperInvariant()
+        };
     }
 }</code></pre>
 </doc-codeblock></div>
-<p>A payment for <code translate="no" v-pre>inv_5</code> returned:</p>
-<div id="what-one-request-shows-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-none"><code v-pre class="language-none">{&quot;invoiceId&quot;:&quot;inv_5&quot;,&quot;tenantId&quot;:&quot;ten_acme&quot;,&quot;userId&quot;:&quot;user_ada&quot;,&quot;traceId&quot;:&quot;f747cacec8bbe6ecddb8dbe34303f48e&quot;,&quot;workerTrace&quot;:&quot;f747cacec8bbe6ecddb8dbe34303f48e&quot;}</code></pre>
+<h2 id="output">Output</h2>
+<p>The request spans and their children from the run above:</p>
+<div id="output-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=9f7e523be4fb72b675cbfea9e33b4fa7 span=d5fc71d62043660f │ Marked invoice inv_5 paid
+[INF] trace=9f7e523be4fb72b675cbfea9e33b4fa7 span=8e14a07ef04270a8 │ Sending invoice inv_5
+[INF] trace=9f7e523be4fb72b675cbfea9e33b4fa7 span=8e14a07ef04270a8 ├─ Send invoice inv_5 (1.526 ms)
+[INF] trace=9f7e523be4fb72b675cbfea9e33b4fa7 span=d5fc71d62043660f ├─ Pay invoice (4.314 ms)
+[INF] trace=9f7e523be4fb72b675cbfea9e33b4fa7 span=9c99357372e3a2bb └─ HTTP POST /invoices/inv_5/pay responded 200 (40.87 ms)</code></pre>
 </doc-codeblock></div>
-<div id="what-one-request-shows-code-3" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=f747cacec8bbe6ecddb8dbe34303f48e Marked invoice inv_5 paid {&quot;TenantId&quot;: &quot;ten_acme&quot;, &quot;UserId&quot;: &quot;user_ada&quot;, &quot;CorrelationId&quot;: &quot;req_pay.1&quot;}
-[INF] trace=f747cacec8bbe6ecddb8dbe34303f48e Sending invoice inv_5 {&quot;TenantId&quot;: &quot;ten_acme&quot;, &quot;UserId&quot;: &quot;user_ada&quot;, &quot;CorrelationId&quot;: &quot;req_pay.1&quot;}</code></pre>
+<p>The payment response returned the same trace id for the request and the worker:</p>
+<div id="output-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{&quot;invoiceId&quot;:&quot;inv_5&quot;,&quot;tenantId&quot;:&quot;ten_acme&quot;,&quot;userId&quot;:&quot;user_ada&quot;,&quot;traceId&quot;:&quot;9f7e523be4fb72b675cbfea9e33b4fa7&quot;,&quot;workerTrace&quot;:&quot;9f7e523be4fb72b675cbfea9e33b4fa7&quot;}</code></pre>
 </doc-codeblock></div>
-<p>The signup line stored <code translate="no" v-pre>Password</code> as <code translate="no" v-pre>****</code>. The literal password was not in the output.</p>
+<p>The loopback receipt call nested the client span and the receiving request span in one trace:</p>
+<div id="output-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=49942c62b830faa13f0e15b4ce2a12db span=374e38cc8bcc914e ├─ HTTP POST /internal/receipts/inv_3 responded 200 (1.354 ms)
+[INF] trace=49942c62b830faa13f0e15b4ce2a12db span=d04e24cf87200ccf ├─ HTTP POST http://127.0.0.1:5180/internal/receipts/inv_3 (8.017 ms)
+[INF] trace=49942c62b830faa13f0e15b4ce2a12db span=5c38c2e940d40da4 └─ HTTP GET /receipts/inv_3 responded 200 (23.675 ms)</code></pre>
+</doc-codeblock></div>
+<p>The response body repeated the same ids the receipt client sent:</p>
+<div id="output-code-4" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{&quot;invoiceId&quot;:&quot;inv_3&quot;,&quot;traceparent&quot;:&quot;00-49942c62b830faa13f0e15b4ce2a12db-5c38c2e940d40da4-01&quot;,&quot;traceId&quot;:&quot;49942c62b830faa13f0e15b4ce2a12db&quot;,&quot;correlationId&quot;:&quot;req_out.1&quot;}</code></pre>
+</doc-codeblock></div>
+<p>The EF Core query and the custom span it ran inside shared the request trace:</p>
+<div id="output-code-5" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=67c4e08551839345e88e30c7aadb0cd6 span=afadaf25a3a45b0b ├─ EF SELECT main (0.145 ms)
+[INF] trace=67c4e08551839345e88e30c7aadb0cd6 span=968718459a8cbf5c ├─ Load invoice (113.844 ms)
+[INF] trace=67c4e08551839345e88e30c7aadb0cd6 span=fe5f93d7277cb57d └─ HTTP GET /invoices/inv_7 responded 200 (119.087 ms)</code></pre>
+</doc-codeblock></div>
+<p>The signup line stored <code translate="no" v-pre>Password</code> as <code translate="no" v-pre>****</code>. The literal password was not in the output:</p>
+<div id="output-code-6" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=70c6f9fa3333781a3fdcd654015c62a2 span=b9ceaab287816fda │ Signup {&quot;Email&quot;:&quot;ada@example.com&quot;,&quot;Password&quot;:&quot;****&quot;}</code></pre>
+</doc-codeblock></div>
+<p>The failed invoice produced one error log, an Error request span, and a problem document whose <code translate="no" v-pre>traceId</code> is a 32-character trace id:</p>
+<div id="output-code-7" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{&quot;type&quot;:&quot;https://tools.ietf.org/html/rfc9110#section-15.6.1&quot;,&quot;title&quot;:&quot;The request could not be completed.&quot;,&quot;status&quot;:500,&quot;traceId&quot;:&quot;380c12e7701b641458adfa8a98b07dcc&quot;}</code></pre>
+</doc-codeblock></div>
+<p>The EF Core schema setup at startup also emits <code translate="no" v-pre>EF PRAGMA</code>, <code translate="no" v-pre>EF CREATE</code>, and <code translate="no" v-pre>EF INSERT</code> spans; the excerpts above are from the requests that follow.</p>
+<h2 id="try-the-endpoints">Try the endpoints</h2>
+<div id="try-the-endpoints-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">curl -s -X POST http://127.0.0.1:5180/invoices/inv_5/pay \
+  -H 'X-Tenant-Id: ten_acme' -H 'X-User-Id: user_ada' -H 'X-Correlation-ID: req_pay.1'
+
+curl -s http://127.0.0.1:5180/invoices/inv_7 \
+  -H 'X-Tenant-Id: ten_acme' -H 'X-User-Id: user_ada'
+
+curl -s http://127.0.0.1:5180/receipts/inv_3 \
+  -H 'X-Tenant-Id: ten_acme' -H 'X-User-Id: user_ada' -H 'X-Correlation-ID: req_out.1'
+
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:5180/accounts/reset \
+  -H 'Content-Type: application/json' -H 'X-Tenant-Id: ten_acme' -H 'X-User-Id: user_ada' \
+  -d '{&quot;email&quot;:&quot;ada@example.com&quot;,&quot;password&quot;:&quot;super-secret-value&quot;}'
+
+curl -s http://127.0.0.1:5180/invoices/boom \
+  -H 'X-Tenant-Id: ten_acme' -H 'X-User-Id: user_ada'</code></pre>
+</doc-codeblock></div>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../production-checklist/">Production checklist</a></li>
 <li>See <a href="../correlation/">Correlation</a></li>
 <li>See <a href="../redaction/">Redaction</a></li>
@@ -582,6 +866,16 @@ sealed class RecordingHandler : HttpMessageHandler
                 <span class="card-compact-title">Production checklist</span>
             </div>
             <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tracing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">SerilogTracing</span>
+            </div>
+            <p class="card-compact-description">A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
         </div>
     </a>
 </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -170,7 +170,7 @@
 <p>Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
 <h2 id="what-a-useful-line-contains">What a useful line contains</h2>
 <p>The billing API is one process serving many tenants. A line that only says &quot;payment failed&quot; cannot be tied to a customer, a request, or the worker that sent the receipt. A useful line names the invoice, the tenant, the user, and the trace id, and it uses the same names on the HTTP request, the outbound call, and the background job.</p>
-<p>That is the bar for the rest of this section. The packages below are the smallest set that gets there. Later pages add the bootstrap logger, request logging, correlation, tenancy, redaction, and the sinks a deployed environment actually writes to.</p>
+<p>That is the bar for the rest of this section. The packages below are the smallest set that gets there. Later pages add the bootstrap logger, request logging, correlation, tracing, tenancy, redaction, and the sinks a deployed environment actually writes to.</p>
 <h2 id="packages">Packages</h2>
 <retype-table copy-text="| Package | Version in these samples | Role |
 | --- | --- | --- |
@@ -183,7 +183,12 @@
 | Serilog.Sinks.File | 8.0.0 | Rolling files |
 | Serilog.Sinks.Async | 2.2.0 | Buffer so a slow sink does not stall the request |
 | Serilog.Sinks.Seq | 9.2.0 | Local structured log server |
-| Serilog.Sinks.OpenTelemetry | 4.3.1 | OTLP export |
+| Serilog.Sinks.OpenTelemetry | 4.3.1 | OTLP logs and traces |
+| SerilogTracing | 2.5.1 | `Activity` spans written through Serilog |
+| SerilogTracing.Expressions | 2.5.1 | Span timing functions and console tree formatter |
+| SerilogTracing.Instrumentation.AspNetCore | 2.5.1 | ASP.NET Core request spans and incoming `traceparent` |
+| SerilogTracing.Instrumentation.SqlClient | 2.5.1 | `Microsoft.Data.SqlClient` command spans |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.1 | SQLite provider for the runnable EF Core tracing sample |
 | Microsoft.Extensions.Compliance.Redaction | 11.1.0 | Redactors for classified values |
 | Microsoft.Extensions.Telemetry | 11.1.0 | LoggerMessage generator that can redact |
 | Microsoft.Extensions.Hosting | 10.0.16 | Generic host for the worker samples |
@@ -246,7 +251,32 @@
 <tr>
 <td>Serilog.Sinks.OpenTelemetry</td>
 <td>4.3.1</td>
-<td>OTLP export</td>
+<td>OTLP logs and traces</td>
+</tr>
+<tr>
+<td>SerilogTracing</td>
+<td>2.5.1</td>
+<td><code translate="no" v-pre>Activity</code> spans written through Serilog</td>
+</tr>
+<tr>
+<td>SerilogTracing.Expressions</td>
+<td>2.5.1</td>
+<td>Span timing functions and console tree formatter</td>
+</tr>
+<tr>
+<td>SerilogTracing.Instrumentation.AspNetCore</td>
+<td>2.5.1</td>
+<td>ASP.NET Core request spans and incoming <code translate="no" v-pre>traceparent</code></td>
+</tr>
+<tr>
+<td>SerilogTracing.Instrumentation.SqlClient</td>
+<td>2.5.1</td>
+<td><code translate="no" v-pre>Microsoft.Data.SqlClient</code> command spans</td>
+</tr>
+<tr>
+<td>Microsoft.EntityFrameworkCore.Sqlite</td>
+<td>11.0.1</td>
+<td>SQLite provider for the runnable EF Core tracing sample</td>
 </tr>
 <tr>
 <td>Microsoft.Extensions.Compliance.Redaction</td>
@@ -272,7 +302,7 @@
 </table>
 </div>
 </retype-table>
-<p>Serilog.AspNetCore 11.0.1 brings Serilog 4.4.2 with it. The samples pin System.Text.Json 11.0.1 because 11.0.0, which the hosting packages currently pull, has published advisories.</p>
+<p>Serilog.AspNetCore 11.0.1 brings Serilog 4.4.2 with it. The samples pin System.Text.Json 11.0.1 because 11.0.0, which the hosting packages currently pull, has published advisories. SerilogTracing 2.5.1 depends on Serilog 4.4.0 and works with the same pipeline.</p>
 <h2 id="minimal-setup">Minimal setup</h2>
 <p><code translate="no" v-pre>AddSerilog()</code> sends the framework&#x27;s <code translate="no" v-pre>ILogger</code> calls through the Serilog pipeline created above it. <code translate="no" v-pre>Log.CloseAndFlushAsync()</code> in <code translate="no" v-pre>finally</code> runs when the host stops and when startup throws, so the last events are not left in a buffer.</p>
 <p>File-based web apps serialize responses with a source-generated <code translate="no" v-pre>JsonSerializerContext</code>. The context at the bottom of the sample is that serializer. It is not part of the logging pipeline. The same shape belongs in a normal project as the app&#x27;s JSON options.</p>
@@ -328,6 +358,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 [23:13:11 INF] Now listening on: http://127.0.0.1:5101</code></pre>
 </doc-codeblock></div>
 <p>The framework lines are noisy. The <a href="../aspnet-core/">ASP.NET Core integration</a> page turns them down and adds the properties every line should carry.</p>
+<p>This sample writes events. It does not write a span for the HTTP request. <a href="../tracing/">SerilogTracing</a> adds one <code translate="no" v-pre>ActivityListenerConfiguration</code> listener after the logger is created and writes ASP.NET Core request spans, <code translate="no" v-pre>HttpClient</code> calls, EF Core and SQL commands, and custom spans through the same Serilog pipeline. Keep the logger setup above; tracing is the next layer, not a second logging pipeline.</p>
 <h2 id="where-configuration-lives">Where configuration lives</h2>
 <p>These samples configure the pipeline in code so one file runs with <code translate="no" v-pre>dotnet run</code>. The billing API in the repository reads the same pipeline from <code translate="no" v-pre>appsettings.json</code> through <code translate="no" v-pre>ReadFrom.Configuration</code>, so an operator can change a level without a new build. Both styles are on the <a href="../aspnet-core/">ASP.NET Core integration</a> page. <code translate="no" v-pre>UseSerilog</code> on the host builder takes the same callback as <code translate="no" v-pre>AddSerilog</code>. The samples call <code translate="no" v-pre>AddSerilog</code> once. Calling both registers two pipelines.</p>
 <h2 id="pages-in-this-section">Pages in this section</h2>
@@ -337,15 +368,16 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 | 2 | [ASP.NET Core integration](/building-a-saas/logging/aspnet-core) | Levels, enrichers, and configuration |
 | 3 | [Request logging](/building-a-saas/logging/request-logging) | One completion line per request |
 | 4 | [Correlation](/building-a-saas/logging/correlation) | TraceId first, and an optional correlation header |
-| 5 | [Tenants and users](/building-a-saas/logging/tenants) | Tenant id and user id on every line of that request |
-| 6 | [Structured logging](/building-a-saas/logging/structured-logging) | Templates, destructuring, and LoggerMessage |
-| 7 | [Redaction](/building-a-saas/logging/redaction) | Secrets, classified values, and a test that fails if a secret is stored |
-| 8 | [Sinks](/building-a-saas/logging/sinks) | Console, formatters, files, Seq, OpenTelemetry, and SelfLog |
-| 9 | [Exceptions](/building-a-saas/logging/exceptions) | One error log and a problem document that carries the trace id |
-| 10 | [Background work and cost](/building-a-saas/logging/background-work) | Workers, sampling, and hot paths |
-| 11 | [Testing](/building-a-saas/logging/testing) | Proving the level overrides and the sampling filter |
-| 12 | [Combined sample](/building-a-saas/logging/everything) | The same pipeline in one file |
-| 13 | [Production checklist](/building-a-saas/logging/production-checklist) | The list to walk before a deploy |">
+| 5 | [SerilogTracing](/building-a-saas/logging/tracing) | Spans from ASP.NET Core, HttpClient, EF Core, SQL Server, and custom sources |
+| 6 | [Tenants and users](/building-a-saas/logging/tenants) | Tenant id and user id on every line of that request |
+| 7 | [Structured logging](/building-a-saas/logging/structured-logging) | Templates, destructuring, and LoggerMessage |
+| 8 | [Redaction](/building-a-saas/logging/redaction) | Secrets, classified values, and a test that fails if a secret is stored |
+| 9 | [Sinks](/building-a-saas/logging/sinks) | Console, formatters, files, Seq, OpenTelemetry, and SelfLog |
+| 10 | [Exceptions](/building-a-saas/logging/exceptions) | One error log and a problem document that carries the trace id |
+| 11 | [Background work and cost](/building-a-saas/logging/background-work) | Workers, sampling, and hot paths |
+| 12 | [Testing](/building-a-saas/logging/testing) | Proving the level overrides and the sampling filter |
+| 13 | [Combined sample](/building-a-saas/logging/everything) | The same pipeline in one file |
+| 14 | [Production checklist](/building-a-saas/logging/production-checklist) | The list to walk before a deploy |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
@@ -378,46 +410,51 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 </tr>
 <tr>
 <td>5</td>
+<td><a href="../tracing/">SerilogTracing</a></td>
+<td>Spans from ASP.NET Core, HttpClient, EF Core, SQL Server, and custom sources</td>
+</tr>
+<tr>
+<td>6</td>
 <td><a href="../tenants/">Tenants and users</a></td>
 <td>Tenant id and user id on every line of that request</td>
 </tr>
 <tr>
-<td>6</td>
+<td>7</td>
 <td><a href="../structured-logging/">Structured logging</a></td>
 <td>Templates, destructuring, and LoggerMessage</td>
 </tr>
 <tr>
-<td>7</td>
+<td>8</td>
 <td><a href="../redaction/">Redaction</a></td>
 <td>Secrets, classified values, and a test that fails if a secret is stored</td>
 </tr>
 <tr>
-<td>8</td>
+<td>9</td>
 <td><a href="../sinks/">Sinks</a></td>
 <td>Console, formatters, files, Seq, OpenTelemetry, and SelfLog</td>
 </tr>
 <tr>
-<td>9</td>
+<td>10</td>
 <td><a href="../exceptions/">Exceptions</a></td>
 <td>One error log and a problem document that carries the trace id</td>
 </tr>
 <tr>
-<td>10</td>
+<td>11</td>
 <td><a href="../background-work/">Background work and cost</a></td>
 <td>Workers, sampling, and hot paths</td>
 </tr>
 <tr>
-<td>11</td>
+<td>12</td>
 <td><a href="../testing/">Testing</a></td>
 <td>Proving the level overrides and the sampling filter</td>
 </tr>
 <tr>
-<td>12</td>
+<td>13</td>
 <td><a href="../everything/">Combined sample</a></td>
 <td>The same pipeline in one file</td>
 </tr>
 <tr>
-<td>13</td>
+<td>14</td>
 <td><a href="../production-checklist/">Production checklist</a></td>
 <td>The list to walk before a deploy</td>
 </tr>
@@ -429,6 +466,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 <ul>
 <li>See <a href="../../12-monitoring-operations/overview/">Monitoring and operations</a></li>
 <li>See <a href="../structured-logging/">Structured logging</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../../../csharp/platform/logging/">Platform logging</a></li>
 <li>See <a href="../../../csharp/security/sensitive-data-in-logs/">Sensitive data in logs</a></li>
 </ul>
@@ -514,6 +552,16 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
                 <span class="card-compact-title">Sensitive Data in Logs</span>
             </div>
             <p class="card-compact-description">A value written to a log is copied into every sink that stores that log.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tracing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">SerilogTracing</span>
+            </div>
+            <p class="card-compact-description">A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
         </div>
     </a>
 </div>

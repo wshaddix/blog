@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -227,6 +227,24 @@
 </div>
 </retype-table>
 <p>The longer prefix wins. <code translate="no" v-pre>Microsoft.Hosting.Lifetime</code> is more specific than <code translate="no" v-pre>Microsoft</code>, so lifetime events stay at Information while the rest of <code translate="no" v-pre>Microsoft.*</code> stays at Warning.</p>
+<h2 id="tracing-and-level-overrides">Tracing and level overrides</h2>
+<p>When <a href="../tracing/">SerilogTracing</a> is installed, the same level overrides apply to spans. An activity&#x27;s <code translate="no" v-pre>ActivitySource</code> name is used as the logger source context, so <code translate="no" v-pre>MinimumLevel.Override(&quot;Microsoft&quot;, LogEventLevel.Warning)</code> suppresses spans from <code translate="no" v-pre>Microsoft.EntityFrameworkCore</code> as well as its ordinary log lines, and <code translate="no" v-pre>MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)</code> suppresses <code translate="no" v-pre>System.Net.Http</code> <code translate="no" v-pre>HttpClient</code> spans.</p>
+<p>Keep the broad overrides for quiet logs, then make a specific exception for the span source you need. If <code translate="no" v-pre>System.Net.Http</code> is raised to Information, also drop the framework&#x27;s Information log lines from that source by keeping only events with <code translate="no" v-pre>SpanStartTimestamp</code>:</p>
+<div id="tracing-and-level-overrides-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddSerilog((services, configuration) =&gt; configuration
+    .ReadFrom.Services(services)
+    .MinimumLevel.Information()
+    .MinimumLevel.Override(&quot;Microsoft&quot;, LogEventLevel.Warning)
+    .MinimumLevel.Override(&quot;Microsoft.Hosting.Lifetime&quot;, LogEventLevel.Information)
+    .MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)
+    .MinimumLevel.Override(&quot;System.Net.Http&quot;, LogEventLevel.Information)
+    .Filter.ByExcluding(logEvent =&gt;
+        logEvent.Properties.TryGetValue(&quot;SourceContext&quot;, out var source) &amp;&amp;
+        source.ToString().Contains(&quot;System.Net.Http&quot;, StringComparison.Ordinal) &amp;&amp;
+        !logEvent.Properties.ContainsKey(&quot;SpanStartTimestamp&quot;))
+    .WriteTo.Console());</code></pre>
+</doc-codeblock></div>
+<p>A SerilogTracing <code translate="no" v-pre>InitialLevel.Override(&quot;Source.Name&quot;, LogEventLevel.Debug)</code> on the listener&#x27;s <code translate="no" v-pre>ActivityListenerConfiguration</code> is the other control: it sets the level assigned to activities from that source when they start. The logger still performs its normal level check, so assigning <code translate="no" v-pre>Debug</code> suppresses the source when the logger minimum is Information, and an override alone does not turn Debug output on. Use it for third-party sources such as <code translate="no" v-pre>Npgsql</code>; use the logger minimum-level override when you also want ordinary log events from the same prefix.</p>
 <h2 id="enrichers">Enrichers</h2>
 <p><code translate="no" v-pre>FromLogContext</code> is what makes a property pushed during a request appear on later lines. Without it, <code translate="no" v-pre>LogContext.PushProperty</code> and <code translate="no" v-pre>ILogger.BeginScope</code> do nothing visible. The other enrichers are stable facts about the process:</p>
 <ul>
@@ -336,6 +354,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 <ul>
 <li>See <a href="../bootstrap/">Bootstrap</a></li>
 <li>See <a href="../request-logging/">Request logging</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../structured-logging/">Structured logging</a></li>
 <li>See <a href="../../../csharp/platform/configuration-and-options/">Configuration and options</a></li>
 </ul>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -171,11 +171,12 @@
 <h2 id="traceid-is-the-primary-id">TraceId is the primary id</h2>
 <p>ASP.NET Core starts an <code translate="no" v-pre>Activity</code> for each request. The activity&#x27;s trace id is a 32-character hex string. If the caller sent a <code translate="no" v-pre>traceparent</code> header, that trace id is continued. If they did not, the host generates one. Serilog copies the current activity onto the log event, so a text template can print <code translate="no" v-pre>{TraceId}</code> and <code translate="no" v-pre>{SpanId}</code>, and compact JSON writes them as <code translate="no" v-pre>@tr</code> and <code translate="no" v-pre>@sp</code>.</p>
 <p>That is the id to put in the problem document, return on <code translate="no" v-pre>X-Trace-Id</code>, and hand to the worker. It already joins the log line to the trace, and <code translate="no" v-pre>HttpClient</code> propagates it on a real socket as <code translate="no" v-pre>traceparent</code>. A second random id does not.</p>
+<p><a href="../tracing/">SerilogTracing</a> turns those activities into spans through the same logger: the ASP.NET Core request becomes the root span, and <code translate="no" v-pre>HttpClient</code>, EF Core, SQL Server, and custom <code translate="no" v-pre>ActivitySource</code> spans become its children. The ids do not change. Keep <code translate="no" v-pre>TraceId</code> as the primary id; the request span and the log lines inside it share it.</p>
 <h2 id="the-optional-correlation-header">The optional correlation header</h2>
 <p>Some gateways and older clients send <code translate="no" v-pre>X-Correlation-ID</code> and expect it back. Accept it when it is 1 to 64 characters from <code translate="no" v-pre>A-Z</code>, <code translate="no" v-pre>a-z</code>, <code translate="no" v-pre>0-9</code>, <code translate="no" v-pre>.</code>, <code translate="no" v-pre>_</code>, and <code translate="no" v-pre>-</code>. Push that value as <code translate="no" v-pre>CorrelationId</code> with <code translate="no" v-pre>LogContext.PushProperty</code>, and echo the same value on the response. Store it beside <code translate="no" v-pre>TraceId</code>. Do not replace the trace id with it.</p>
 <p>If the header is missing, do not invent a second identifier. The response already carries <code translate="no" v-pre>X-Trace-Id</code>. A timer that starts work with no inbound request is the exception: generate an id there, and also start an <code translate="no" v-pre>Activity</code>, so the job still has a trace id. That case is on the <a href="../background-work/">background work</a> page.</p>
 <p>Kestrel rejects a header value that contains a newline before the app runs. The app check is the next gate: a value that is merely too long, or full of punctuation, is ignored rather than copied into the log or reflected onto the response. Reflecting an unchecked header is how a log line and a response header get forged.</p>
-<p>The middleware sits outside request logging so the properties are still on the context when the completion line is written. <code translate="no" v-pre>FromLogContext</code> has to be enabled or the push is invisible.</p>
+<p>The middleware sits outside request logging so the properties are still on the context when the completion line is written. <code translate="no" v-pre>FromLogContext</code> has to be enabled or the push is invisible. When the completion event is a SerilogTracing request span, also set <code translate="no" v-pre>Activity.Current?.SetTag(&quot;CorrelationId&quot;, correlationId)</code>; <code translate="no" v-pre>LogContext</code> scopes inside the request are unwound before the span is written from the stop event, while activity tags stay on the span.</p>
 <p>Save the sample as <code translate="no" v-pre>logging-correlation.cs</code> and run <code translate="no" v-pre>dotnet run logging-correlation.cs</code>.</p>
 <div id="the-optional-correlation-header-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
@@ -289,7 +290,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 [23:13:15 INF] trace=0ef3201ffd9583ba0745e151b1471a47 Loaded invoice inv_8 {&quot;CorrelationId&quot;: &quot;req_acme.42&quot;}</code></pre>
 </doc-codeblock></div>
 <h2 id="propagating-it-outbound">Propagating it outbound</h2>
-<p><code translate="no" v-pre>SocketsHttpHandler</code> writes <code translate="no" v-pre>traceparent</code> from <code translate="no" v-pre>Activity.Current</code> on a real request. A <code translate="no" v-pre>DelegatingHandler</code> copies <code translate="no" v-pre>X-Trace-Id</code> and, when the inbound request had a safe correlation id, <code translate="no" v-pre>X-Correlation-ID</code>. Read the correlation id from <code translate="no" v-pre>HttpContext.Items</code> or from <code translate="no" v-pre>HttpRequestMessage.Options</code>. <code translate="no" v-pre>LogContext</code> is write-only from the handler&#x27;s point of view. <code translate="no" v-pre>IHttpContextAccessor</code> is null once the work has left the request, which is why a background job carries the ids on the message instead of asking the accessor.</p>
+<p><code translate="no" v-pre>SocketsHttpHandler</code> writes <code translate="no" v-pre>traceparent</code> from <code translate="no" v-pre>Activity.Current</code> on a real request, and SerilogTracing records that <code translate="no" v-pre>HttpClient</code> call as a child span under the request. A <code translate="no" v-pre>DelegatingHandler</code> copies <code translate="no" v-pre>X-Trace-Id</code> and, when the inbound request had a safe correlation id, <code translate="no" v-pre>X-Correlation-ID</code>. Read the correlation id from <code translate="no" v-pre>HttpContext.Items</code> or from <code translate="no" v-pre>HttpRequestMessage.Options</code>. <code translate="no" v-pre>LogContext</code> is write-only from the handler&#x27;s point of view. <code translate="no" v-pre>IHttpContextAccessor</code> is null once the work has left the request, which is why a background job carries the ids on the message instead of asking the accessor. A fake <code translate="no" v-pre>HttpMessageHandler</code> used in a test does not open a socket and does not write <code translate="no" v-pre>traceparent</code>; the <a href="../tracing/">tracing page</a> explains that boundary and the real loopback call in the combined sample.</p>
 <p>The sample&#x27;s inner handler records headers and does not open a socket, so the delegating handler writes <code translate="no" v-pre>traceparent</code> itself when the socket handler has not. The value is the same one the runtime would have written: <code translate="no" v-pre>00-{traceId}-{spanId}-{flags}</code>.</p>
 <p>Save the sample as <code translate="no" v-pre>logging-http-client.cs</code> and run <code translate="no" v-pre>dotnet run logging-http-client.cs</code>.</p>
 <div id="propagating-it-outbound-code-1" class="codeblock-wrapper"><doc-codeblock>
@@ -441,6 +442,7 @@ sealed class RecordingHandler : HttpMessageHandler
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../request-logging/">Request logging</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../tenants/">Tenants and users</a></li>
 <li>See <a href="../background-work/">Background work and cost</a></li>
 <li>See <a href="../../../csharp/platform/http-clients/">HTTP clients</a></li>
@@ -465,7 +467,7 @@ sealed class RecordingHandler : HttpMessageHandler
             <div class="card-compact-header">
                 <span class="card-compact-title">Combined sample</span>
             </div>
-            <p class="card-compact-description">The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.</p>
+            <p class="card-compact-description">The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.</p>
         </div>
     </a>
 </div>
@@ -510,6 +512,16 @@ sealed class RecordingHandler : HttpMessageHandler
     </a>
 </div>
 <div class="card-compact-container">
+    <a href="/building-a-saas/logging/tracing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">SerilogTracing</span>
+            </div>
+            <p class="card-compact-description">A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
     <a href="/building-a-saas/logging/tenants/" class="group card-compact no-link">
         <div class="card-compact-body">
             <div class="card-compact-header">
@@ -540,10 +552,10 @@ sealed class RecordingHandler : HttpMessageHandler
                     </div>
             
                     <div class="w-1/2">
-                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/tenants/">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/tracing/">
                             <span>
                                 <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
-                                <span class="block mt-1">Tenants and users</span>
+                                <span class="block mt-1">Tracing with Serilog​Tracing</span>
                             </span>
                             <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
                         </a>

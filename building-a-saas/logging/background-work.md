@@ -4,22 +4,25 @@ A job has no HTTP request. The trace, the tenant, and the user have to be copied
 
 ## Flowing the ids
 
-When the request enqueues work, copy `Activity.Current.TraceId`, `Activity.Current.SpanId`, the correlation id, the tenant id, and the user id onto the job. The worker starts a new `Activity`, sets its parent to that trace and span, and pushes the tenant, user, and correlation id with `BeginScope` (or `LogContext.PushProperty`). The worker's lines then carry the same trace id as the request that queued them.
+When the request enqueues work, copy `Activity.Current.TraceId`, `Activity.Current.SpanId`, the correlation id, the tenant id, and the user id onto the job. The worker rebuilds an `ActivityContext` with `isRemote: true`, starts a consumer span with `Log.Logger.StartActivity(ActivityKind.Consumer, parentContext, ...)`, and adds the tenant, user, and correlation id as span properties. The same ids go on `BeginScope` (or `LogContext.PushProperty`) for the worker's own log lines. `StartActivity` writes the worker span through the Serilog pipeline, and the worker's lines carry the same trace id as the request that queued them.
 
 `IHttpContextAccessor` is null on the worker thread. Do not look the tenant up from it. The message is the source.
 
-The sample is a hosted service. It reads one job, continues the parent trace, logs the invoice, and checks that the new activity's trace id equals the parent's. Save it as `logging-workers.cs` and run `dotnet run logging-workers.cs`.
+The sample is a hosted service. It reads one job, continues the parent trace with a `StartActivity` consumer span, logs the invoice, and checks that the new span's trace id equals the parent's. Save it as `logging-workers.cs` and run `dotnet run logging-workers.cs`.
 
 ```csharp
 #:sdk Microsoft.NET.Sdk.Worker
 #:package Microsoft.Extensions.Hosting@10.0.16
 #:package Serilog.Extensions.Hosting@11.0.1
 #:package Serilog.Sinks.Console@6.1.2
+#:package SerilogTracing@2.5.1
 
 using System.Diagnostics;
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Events;
+using SerilogTracing;
 
 // A hosted worker continues the trace and tenant that were current when the job was queued.
 // Save as logging-workers.cs and run: dotnet run logging-workers.cs
@@ -31,6 +34,8 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
     .WriteTo.Console(outputTemplate: "[{Level:u3}] trace={TraceId} {Message:lj} {Properties:j}{NewLine}")
     .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration().TraceToSharedLogger();
 
 try
 {
@@ -93,12 +98,21 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger<InvoiceWorker> logger) : 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var job = await queue.Reader.ReadAsync(stoppingToken);
-        var parentTrace = ActivityTraceId.CreateFromString(job.TraceId);
-        var parentSpan = ActivitySpanId.CreateFromString(job.ParentSpanId);
+        var parentContext = new ActivityContext(
+            ActivityTraceId.CreateFromString(job.TraceId),
+            ActivitySpanId.CreateFromString(job.ParentSpanId),
+            ActivityTraceFlags.Recorded,
+            isRemote: true);
 
-        using var activity = new Activity("InvoiceJob");
-        activity.SetParentId(parentTrace, parentSpan, ActivityTraceFlags.Recorded);
-        activity.Start();
+        using var activity = Log.Logger.StartActivity(
+            ActivityKind.Consumer,
+            parentContext,
+            LogEventLevel.Information,
+            "Send invoice {InvoiceId}",
+            job.InvoiceId);
+        activity.AddProperty("TenantId", job.TenantId);
+        activity.AddProperty("UserId", job.UserId);
+        activity.AddProperty("CorrelationId", job.CorrelationId);
 
         using (logger.BeginScope(new Dictionary<string, object>
         {
@@ -110,13 +124,15 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger<InvoiceWorker> logger) : 
             logger.LogInformation("Sending invoice {InvoiceId}", job.InvoiceId);
         }
 
-        queue.Completed.TrySetResult(activity.TraceId.ToString());
+        activity.Complete();
+        queue.Completed.TrySetResult(activity.Activity?.TraceId.ToString() ?? job.TraceId);
     }
 }
 ```
 
 ```text
-[INF] trace=13c6b35c6215147659f94983ade486f3 Sending invoice inv_9 {"TenantId": "ten_acme", "UserId": "user_ada", "CorrelationId": "corr_9"}
+[INF] trace=525658cbf10d096f2488b6ad03ffc43e Sending invoice inv_9 {"SourceContext": "InvoiceWorker", "TenantId": "ten_acme", "UserId": "user_ada", "CorrelationId": "corr_9"}
+[INF] trace=525658cbf10d096f2488b6ad03ffc43e Send invoice inv_9 {"TenantId": "ten_acme", "UserId": "user_ada", "CorrelationId": "corr_9", "SpanStartTimestamp": "2026-12-27T14:30:18.3512221Z", "ParentSpanId": "d34b54f69b1ac228", "SpanKind": "Consumer"}
 workers sample passed
 ```
 
@@ -126,7 +142,7 @@ The same hand-off is inside the [combined sample](/building-a-saas/logging/every
 
 An export that logs every row at Information will cost more to store than the export is worth, and it will crowd out the warning you actually need. Log the count, the tenant, and the failures. A row that is skipped because it has no tenant is a Warning and is always kept.
 
-Sampling applies to the high-volume Information source only. The filter in the [testing](/building-a-saas/logging/testing) sample keeps one Information event in ten from `Billing.HotPath` and keeps every Warning. Trace sampling, which decides whether a whole trace is exported, is a separate decision and lives with [OpenTelemetry](/building-a-saas/12-monitoring-operations/overview#opentelemetry).
+Sampling applies to the high-volume Information source only. The filter in the [testing](/building-a-saas/logging/testing) sample keeps one Information event in ten from `Billing.HotPath` and keeps every Warning. Trace sampling, which decides whether a whole trace is kept, is a separate decision: `Sample.OneTraceIn()` and `Sample.Using()` on SerilogTracing's `ActivityListenerConfiguration` cover spans written through Serilog, and the [tracing page](/building-a-saas/logging/tracing#sinks-levels-and-sampling) covers how it interacts with incoming `traceparent` and with logs. OpenTelemetry sampling is described with [OpenTelemetry](/building-a-saas/12-monitoring-operations/overview#opentelemetry).
 
 `IsEnabled` guards work that is expensive before the logger ever sees it. `[LoggerMessage]` already skips the write when the level is off. The async sink on the [sinks](/building-a-saas/logging/sinks) page keeps a slow collector off the request thread, and its drop-on-full behavior is preferable to a buffer that grows without a limit.
 

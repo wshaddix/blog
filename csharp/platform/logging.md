@@ -28,9 +28,14 @@ Filters in configuration, not in an `if` around every call.
 
 A short C# sample will go here. A sample longer than about 30 lines will live in a companion `.cs` file next to this page.
 
+## Tracing
+
+SerilogTracing writes `System.Diagnostics.Activity` spans through the same Serilog pipeline as log events. The billing API setup and the ASP.NET Core, `HttpClient`, EF Core, and SQL Server examples are in [SerilogTracing](/building-a-saas/logging/tracing).
+
 ## Related Topics
 
 - See [Building a SaaS: Logging](/building-a-saas/logging/overview)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Observability](/csharp/aspnet-core/observability/overview)
 - See [Sensitive data in logs](/csharp/security/sensitive-data-in-logs)
 - See [DevOps logging](/devops/monitoring/logging)

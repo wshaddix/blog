@@ -8,6 +8,19 @@ Startup failures have to be logged before the host exists, and they have to be f
 
 `CreateBootstrapLogger()` is the first stage. It writes immediately, and Serilog can reconfigure that same logger when `AddSerilog` runs. The callback is the second stage: it can read `IConfiguration`, pull enrichers from dependency injection with `ReadFrom.Services`, and choose sinks that the bootstrap logger does not know about yet. The final logger replaces the bootstrap logger. A sink you want in both stages, such as the console during local development, is listed in both places.
 
+[SerilogTracing](/building-a-saas/logging/tracing) adds one more line after the bootstrap logger. `TraceToSharedLogger()` follows whatever `Log.Logger` is current, so the listener created during startup writes spans through the final logger after `AddSerilog` replaces the bootstrap logger. Declare it once for the life of the process and dispose it after the final flush:
+
+```csharp
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .TraceToSharedLogger();
+```
+
+The spans that complete before the host starts, such as startup validation work you wrap in `StartActivity`, are written through the bootstrap logger. Once the host is running they go through the final pipeline with the same enrichers and sinks as the rest of the application.
+
 ## Failure and flush
 
 The `try` wraps host construction and `RunAsync`. The `catch` writes a fatal event with the exception. The `finally` calls `Log.CloseAndFlushAsync()` so a file or network sink empties its buffer even when the process is about to exit with a failure code. `CloseAndFlushAsync` is the call to use. A synchronous flush on the shutdown path blocks a thread you may not have, and an unflushed buffer is how the last fatal event disappears.
@@ -83,5 +96,6 @@ internal partial class BillingJsonContext : JsonSerializerContext;
 
 - See [Logging overview](/building-a-saas/logging/overview)
 - See [ASP.NET Core integration](/building-a-saas/logging/aspnet-core)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Sinks](/building-a-saas/logging/sinks)
 - See [Exceptions](/building-a-saas/logging/exceptions)

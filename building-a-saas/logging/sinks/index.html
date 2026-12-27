@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -169,7 +169,7 @@
 <h1 id="sinks">Sinks</h1>
 <p>Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.</p>
 <h2 id="console">Console</h2>
-<p><code translate="no" v-pre>WriteTo.Console()</code> with the default template is readable in a terminal. <code translate="no" v-pre>CompactJsonFormatter</code> writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from <code translate="no" v-pre>BILLING_ENV=Production</code>. Output themes apply to the text formatter only.</p>
+<p><code translate="no" v-pre>WriteTo.Console()</code> with the default template is readable in a terminal. <code translate="no" v-pre>CompactJsonFormatter</code> writes one JSON object per event, which is what a log collector expects on stdout. The sample chooses the formatter from <code translate="no" v-pre>BILLING_ENV=Production</code>. Output themes apply to the text formatter only. With <a href="../tracing/">SerilogTracing</a>, <code translate="no" v-pre>Formatters.CreateConsoleTextFormatter()</code> from SerilogTracing.Expressions prints spans as a tree with durations; a plain template still receives the span events and their <code translate="no" v-pre>TraceId</code>, <code translate="no" v-pre>SpanId</code>, and <code translate="no" v-pre>SpanStartTimestamp</code> properties.</p>
 <h2 id="formatters-and-forged-lines">Formatters and forged lines</h2>
 <p>A display name arrives from a signup form as three pieces: <code translate="no" v-pre>Ada</code>, a carriage return and line feed, and the text <code translate="no" v-pre>[INF] Forged administrator login succeeded</code>. Serilog stores all of it as one property, and it is right to. The value is one string.</p>
 <p>Formatting is where it goes wrong. A text formatter writes the property value as it stands, so the newline starts a new line and a reader cannot tell that line from a real event. An operator who greps for <code translate="no" v-pre>INF</code> finds a login that never happened.</p>
@@ -284,6 +284,7 @@ sealed class CaptureSink(Action&lt;LogEvent&gt; capture) : ILogEventSink
 <p><code translate="no" v-pre>WriteTo.Async</code> puts a bounded buffer in front of the file so a slow disk does not stall the request thread. The default buffer is 10,000 events and further events are dropped, which is the failure you want: an unbounded buffer will take the process down with it. Fatal events still flush immediately. Call <code translate="no" v-pre>CloseAndFlushAsync</code> on shutdown or the buffer is discarded.</p>
 <h2 id="seq-and-opentelemetry">Seq and OpenTelemetry</h2>
 <p><code translate="no" v-pre>WriteTo.Seq(&quot;http://127.0.0.1:5341&quot;)</code> is the local server. It is not a production sink for this product. Production export is <code translate="no" v-pre>WriteTo.OpenTelemetry</code> with an HTTP protobuf endpoint and <code translate="no" v-pre>service.name</code> set to <code translate="no" v-pre>billing</code>. The sink reads <code translate="no" v-pre>OTEL_OTLP_EXPORTER_*</code> when those variables are present, which is how the same binary picks up the collector address in each environment. Trace id and span id from the current activity are included by default, so a log line and a span share an id.</p>
+<p>The same sinks accept SerilogTracing spans. Seq shows them as a trace hierarchy. <code translate="no" v-pre>WriteTo.OpenTelemetry</code> recognises an event carrying a <code translate="no" v-pre>SpanStartTimestamp</code> as an OTLP span and sends it to the collector&#x27;s traces endpoint; ordinary events go to the logs endpoint. Set <code translate="no" v-pre>Endpoint</code> to the collector base address such as <code translate="no" v-pre>http://127.0.0.1:4318</code> (a trailing <code translate="no" v-pre>/v1/logs</code> is trimmed) so both <code translate="no" v-pre>/v1/logs</code> and <code translate="no" v-pre>/v1/traces</code> work. <code translate="no" v-pre>SerilogTracing.Sinks.Zipkin</code> is the option when Zipkin is the trace store. A flat file sink still receives every span because a span is a <code translate="no" v-pre>LogEvent</code>; the file keeps the timing and parent properties even though it has no tree view.</p>
 <h2 id="selflog">SelfLog</h2>
 <p>When Seq or the collector refuses the connection, the app still serves traffic. Serilog writes the sink failure to <code translate="no" v-pre>SelfLog</code>, not to the request log. Enable it at startup with a synchronized writer. The sample points both sinks at closed local ports and prints the refusal after flush. That output is how you notice a sink is down before you notice a missing dashboard.</p>
 <p>Save the sample as <code translate="no" v-pre>logging-sinks.cs</code> and run <code translate="no" v-pre>dotnet run logging-sinks.cs</code>.</p>
@@ -343,7 +344,7 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Seq(&quot;http://127.0.0.1:5341&quot;)
     .WriteTo.OpenTelemetry(options =&gt;
     {
-        options.Endpoint = &quot;http://127.0.0.1:4318/v1/logs&quot;;
+        options.Endpoint = &quot;http://127.0.0.1:4318&quot;;
         options.Protocol = OtlpProtocol.HttpProtobuf;
         options.ResourceAttributes = new Dictionary&lt;string, object&gt;
         {
@@ -378,6 +379,7 @@ Console.WriteLine(&quot;sinks sample passed&quot;);</code></pre>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../bootstrap/">Bootstrap</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../../12-monitoring-operations/overview/#opentelemetry">OpenTelemetry</a></li>
 <li>See <a href="../redaction/">Redaction</a></li>
 <li>See <a href="../background-work/">Background work and cost</a></li>
@@ -433,6 +435,16 @@ Console.WriteLine(&quot;sinks sample passed&quot;);</code></pre>
                 <span class="card-compact-title">Production checklist</span>
             </div>
             <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tracing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">SerilogTracing</span>
+            </div>
+            <p class="card-compact-description">A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
         </div>
     </a>
 </div>

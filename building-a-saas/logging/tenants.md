@@ -10,6 +10,8 @@ The token rule matches the correlation header. A newline or a paragraph of text 
 
 `EnrichDiagnosticContext` on the request logger copies the same items onto the completion line. That callback still has the `HttpContext` after the tenant middleware returns, which is what puts `TenantId` on the completion event even if you later move the middleware.
 
+With [SerilogTracing](/building-a-saas/logging/tracing), the request completion event is the ASP.NET Core request span. The `LogContext` scope in the middleware is gone by the time the span stops, so also set `Activity.Current?.SetTag("TenantId", tenantId)` and `Activity.Current?.SetTag("UserId", userId)` while the request is running. Application log lines still use the `LogContext` properties; the span keeps the tags.
+
 ## What stays off the line
 
 Log the invoice id and the fact that it was marked paid. Do not log another tenant's row, the invoice notes, or a payload that was loaded for a different tenant and then filtered out. A cross-tenant read that returns 404 is a Warning with both ids and the id that was asked for. It is not an Information line that includes the other tenant's data "for debugging."
@@ -135,6 +137,7 @@ A tenant header that contains a newline is 400, and the invoice line is not writ
 ## Related Topics
 
 - See [Correlation](/building-a-saas/logging/correlation)
+- See [SerilogTracing](/building-a-saas/logging/tracing)
 - See [Multi-tenancy](/building-a-saas/05-multi-tenancy/overview)
 - See [Redaction](/building-a-saas/logging/redaction)
 - See [Request logging](/building-a-saas/logging/request-logging)

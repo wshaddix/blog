@@ -443,6 +443,7 @@
 - [ASP.NET Core integration](https://wshaddix.com/building-a-saas/logging/aspnet-core.md): The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.
 - [Request logging](https://wshaddix.com/building-a-saas/logging/request-logging.md): One completion line per HTTP request is enough. The framework's start and finish lines are not.
 - [Correlation](https://wshaddix.com/building-a-saas/logging/correlation.md): Search production logs by the W3C trace id. Keep a caller's correlation id only when they sent one and the value is safe to store.
+- [SerilogTracing](https://wshaddix.com/building-a-saas/logging/tracing.md): A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.
 - [Tenants and users](https://wshaddix.com/building-a-saas/logging/tenants.md): A line that names an invoice and not the tenant can be matched to the wrong customer. Every line written while a tenant's request runs carries that tenant and that user.
 - [Structured logging](https://wshaddix.com/building-a-saas/logging/structured-logging.md): The message template is the contract. The values ride alongside it, so a search for InvoiceId = inv_100 still works after the sentence changes.
 - [Redaction](https://wshaddix.com/building-a-saas/logging/redaction.md): Redaction replaces a sensitive value with a mask such as **** before the value is stored. A sink is a destination that stores log events, such as the console, a file, or a log-search service.
@@ -450,7 +451,7 @@
 - [Exceptions](https://wshaddix.com/building-a-saas/logging/exceptions.md): An unknown failure is logged once, at the edge, and the client receives a problem document whose traceId is the same id as the log line.
 - [Background work and cost](https://wshaddix.com/building-a-saas/logging/background-work.md): A job has no HTTP request. The trace, the tenant, and the user have to be copied onto the message or they disappear at the boundary.
 - [Testing](https://wshaddix.com/building-a-saas/logging/testing.md): A level override that looks right in a sample can still store every framework debug line. The check is a sink that keeps the events in a list.
-- [Combined sample](https://wshaddix.com/building-a-saas/logging/everything.md): The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.
+- [Combined sample](https://wshaddix.com/building-a-saas/logging/everything.md): The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.
 - [Production checklist](https://wshaddix.com/building-a-saas/logging/production-checklist.md): Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.
 
 ### 13: Operations

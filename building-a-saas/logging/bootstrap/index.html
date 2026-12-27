@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -171,6 +171,16 @@
 <h2 id="why-two-stages">Why two stages</h2>
 <p><code translate="no" v-pre>WebApplication.CreateBuilder</code> reads configuration, builds the service provider, and can throw while it does that. A logger created only after <code translate="no" v-pre>Build()</code> never sees those exceptions. The billing API therefore creates a bootstrap logger on the first line, then replaces it with the full pipeline once configuration and dependency injection exist.</p>
 <p><code translate="no" v-pre>CreateBootstrapLogger()</code> is the first stage. It writes immediately, and Serilog can reconfigure that same logger when <code translate="no" v-pre>AddSerilog</code> runs. The callback is the second stage: it can read <code translate="no" v-pre>IConfiguration</code>, pull enrichers from dependency injection with <code translate="no" v-pre>ReadFrom.Services</code>, and choose sinks that the bootstrap logger does not know about yet. The final logger replaces the bootstrap logger. A sink you want in both stages, such as the console during local development, is listed in both places.</p>
+<p><a href="../tracing/">SerilogTracing</a> adds one more line after the bootstrap logger. <code translate="no" v-pre>TraceToSharedLogger()</code> follows whatever <code translate="no" v-pre>Log.Logger</code> is current, so the listener created during startup writes spans through the final logger after <code translate="no" v-pre>AddSerilog</code> replaces the bootstrap logger. Declare it once for the life of the process and dispose it after the final flush:</p>
+<div id="why-two-stages-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>The spans that complete before the host starts, such as startup validation work you wrap in <code translate="no" v-pre>StartActivity</code>, are written through the bootstrap logger. Once the host is running they go through the final pipeline with the same enrichers and sinks as the rest of the application.</p>
 <h2 id="failure-and-flush">Failure and flush</h2>
 <p>The <code translate="no" v-pre>try</code> wraps host construction and <code translate="no" v-pre>RunAsync</code>. The <code translate="no" v-pre>catch</code> writes a fatal event with the exception. The <code translate="no" v-pre>finally</code> calls <code translate="no" v-pre>Log.CloseAndFlushAsync()</code> so a file or network sink empties its buffer even when the process is about to exit with a failure code. <code translate="no" v-pre>CloseAndFlushAsync</code> is the call to use. A synchronous flush on the shutdown path blocks a thread you may not have, and an unflushed buffer is how the last fatal event disappears.</p>
 <p>Set <code translate="no" v-pre>FAIL_STARTUP=1</code> when you run the sample. The process exits with code 1 and the console shows the bootstrap line plus the fatal event:</p>
@@ -239,6 +249,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 <ul>
 <li>See <a href="../overview/">Logging overview</a></li>
 <li>See <a href="../aspnet-core/">ASP.NET Core integration</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../sinks/">Sinks</a></li>
 <li>See <a href="../exceptions/">Exceptions</a></li>
 </ul>

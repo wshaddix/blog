@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,11 +40,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -177,7 +177,7 @@
 <li>Performance monitoring</li>
 </ul>
 <h2 id="logging">Logging</h2>
-<p>Structured logging for the billing API is <a href="../../logging/overview/">Logging</a>: the bootstrap logger, one line per request, trace ids, tenant ids, redaction, and the <a href="../../logging/production-checklist/">production checklist</a>. This chapter keeps metrics, alerting, and incident response.</p>
+<p>Structured logging and tracing for the billing API is <a href="../../logging/overview/">Logging</a>: the bootstrap logger, one line per request, trace ids, <a href="../../logging/tracing/">SerilogTracing spans</a>, tenant ids, redaction, and the <a href="../../logging/production-checklist/">production checklist</a>. This chapter keeps metrics, alerting, and incident response.</p>
 <h2 id="metrics">Metrics</h2>
 <!-- TODO: Key metrics, custom metrics, dashboards -->
 <h3 id="debugging-a-slow-request-from-the-browser">Debugging a slow request from the browser</h3>
@@ -234,6 +234,16 @@
 <div id="retype-backlinks">
     <h2>See also</h2>
 <div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/devops/monitoring/alerting/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Alerting</span>
+            </div>
+            <p class="card-compact-description">Proactive notification of issues.</p>
+        </div>
+    </a>
+</div>
 <div class="card-compact-container">
     <a href="/building-a-saas/logging/background-work/" class="group card-compact no-link">
         <div class="card-compact-body">
@@ -341,16 +351,6 @@
                 <span class="card-compact-title">Sinks</span>
             </div>
             <p class="card-compact-description">Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.</p>
-        </div>
-    </a>
-</div>
-<div class="card-compact-container">
-    <a href="/patterns/integration-patterns/synchronous-call-chains/" class="group card-compact no-link">
-        <div class="card-compact-body">
-            <div class="card-compact-header">
-                <span class="card-compact-title">Synchronous Call Chains</span>
-            </div>
-            <p class="card-compact-description">A request that waits on another module, which waits on another, stacks latency and failure.</p>
         </div>
     </a>
 </div>

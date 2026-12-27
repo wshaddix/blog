@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>SerilogTracing</title>
+    <meta name="title" content="SerilogTracing">
+    <meta name="description" content="A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://wshaddix.com/building-a-saas/logging/tracing/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://wshaddix.com/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wshaddix.com/building-a-saas/logging/tracing/">
+    <meta property="og:title" content="SerilogTracing">
+    <meta property="og:description" content="A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.">
+    <meta property="og:site_name" content="Wes Shaddix">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://wshaddix.com/building-a-saas/logging/tracing/">
+    <meta name="twitter:title" content="SerilogTracing">
+    <meta name="twitter:description" content="A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.">
+
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://wshaddix.com/building-a-saas/logging/tracing.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://wshaddix.com/" class="flex items-center leading-snug text-2xl">
+                        <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Wes Shaddix</span>
+                    </a>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                </svg>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                </svg>
+                                <span>Blog</span>
+                            </a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M11.03 2.59a1.501 1.501 0 0 1 1.94 0l7.5 6.363a1.5 1.5 0 0 1 .53 1.144V19.5a1.5 1.5 0 0 1-1.5 1.5h-5.75a.75.75 0 0 1-.75-.75V14h-2v6.25a.75.75 0 0 1-.75.75H4.5A1.5 1.5 0 0 1 3 19.5v-9.403c0-.44.194-.859.53-1.144ZM12 3.734l-7.5 6.363V19.5h5v-6.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v6.25h5v-9.403Z"/>
+                                        </svg>
+                                        <span>Home</span>
+                                    </a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="../../../blog/">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="block shrink-0 mr-1.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z"/>
+                                        </svg>
+                                        <span>Blog</span>
+                                    </a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="tracing-with-serilogtracing">Tracing with SerilogTracing</h1>
+<p>A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET <code translate="no" v-pre>Activity</code> spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
+<h2 id="what-serilogtracing-adds">What SerilogTracing adds</h2>
+<p>SerilogTracing connects two things that are already in the process:</p>
+<ul>
+<li><code translate="no" v-pre>System.Diagnostics.Activity</code> and <code translate="no" v-pre>ActivitySource</code>, which ASP.NET Core, <code translate="no" v-pre>HttpClient</code>, Npgsql, and your own code use to measure work.</li>
+<li>The Serilog logger, which already writes structured events to the sinks on the <a href="../sinks/">Sinks</a> page.</li>
+</ul>
+<p>When the listener is active, completed activities become Serilog <code translate="no" v-pre>LogEvent</code>s with a start time, duration, parent, kind, status, tags, and exception. Most sinks can store them as ordinary events; Seq, OpenTelemetry, and Zipkin understand the span fields and show the hierarchy. You can also start a span directly through a logger with <code translate="no" v-pre>StartActivity()</code>.</p>
+<p>SerilogTracing maps span concepts onto the event shape Serilog already has:</p>
+<retype-table copy-text="| Span feature | `LogEvent` property |
+| --- | --- |
+| Trace id | `TraceId` (`@tr` in expressions) |
+| Span id | `SpanId` (`@sp` in expressions) |
+| Parent id | `Properties[&quot;ParentSpanId&quot;]` |
+| Kind | `Properties[&quot;SpanKind&quot;]` |
+| Links | `Properties[&quot;SpanLinks&quot;]` |
+| Name | `MessageTemplate` |
+| Start | `Properties[&quot;SpanStartTimestamp&quot;]` |
+| End | `Timestamp` |
+| Status | `Level` |
+| Status description or error event | `Exception` |
+| Tags | `Properties[*]` |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Span feature</th>
+<th><code translate="no" v-pre>LogEvent</code> property</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trace id</td>
+<td><code translate="no" v-pre>TraceId</code> (<code translate="no" v-pre>@tr</code> in expressions)</td>
+</tr>
+<tr>
+<td>Span id</td>
+<td><code translate="no" v-pre>SpanId</code> (<code translate="no" v-pre>@sp</code> in expressions)</td>
+</tr>
+<tr>
+<td>Parent id</td>
+<td><code translate="no" v-pre>Properties[&quot;ParentSpanId&quot;]</code></td>
+</tr>
+<tr>
+<td>Kind</td>
+<td><code translate="no" v-pre>Properties[&quot;SpanKind&quot;]</code></td>
+</tr>
+<tr>
+<td>Links</td>
+<td><code translate="no" v-pre>Properties[&quot;SpanLinks&quot;]</code></td>
+</tr>
+<tr>
+<td>Name</td>
+<td><code translate="no" v-pre>MessageTemplate</code></td>
+</tr>
+<tr>
+<td>Start</td>
+<td><code translate="no" v-pre>Properties[&quot;SpanStartTimestamp&quot;]</code></td>
+</tr>
+<tr>
+<td>End</td>
+<td><code translate="no" v-pre>Timestamp</code></td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code translate="no" v-pre>Level</code></td>
+</tr>
+<tr>
+<td>Status description or error event</td>
+<td><code translate="no" v-pre>Exception</code></td>
+</tr>
+<tr>
+<td>Tags</td>
+<td><code translate="no" v-pre>Properties[*]</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<h2 id="packages">Packages</h2>
+<retype-table copy-text="| Package | Version in these samples | Role |
+| --- | --- | --- |
+| SerilogTracing | 2.5.1 | Listener, `StartActivity()`, and activity-to-event conversion |
+| SerilogTracing.Expressions | 2.5.1 | Console formatter, `TracingNameResolver`, `Elapsed()`, and `IsSpan()` |
+| SerilogTracing.Instrumentation.AspNetCore | 2.5.1 | Route-aware ASP.NET Core request spans and incoming `traceparent` handling |
+| SerilogTracing.Instrumentation.SqlClient | 2.5.1 | Command spans for `Microsoft.Data.SqlClient`; brings `Microsoft.Data.SqlClient` 7.1.1 |
+| SerilogTracing.Sinks.Zipkin | 2.5.1 | Optional Zipkin export |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.1 | Provider for the runnable EF Core example; not a tracing package |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Package</th>
+<th>Version in these samples</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SerilogTracing</td>
+<td>2.5.1</td>
+<td>Listener, <code translate="no" v-pre>StartActivity()</code>, and activity-to-event conversion</td>
+</tr>
+<tr>
+<td>SerilogTracing.Expressions</td>
+<td>2.5.1</td>
+<td>Console formatter, <code translate="no" v-pre>TracingNameResolver</code>, <code translate="no" v-pre>Elapsed()</code>, and <code translate="no" v-pre>IsSpan()</code></td>
+</tr>
+<tr>
+<td>SerilogTracing.Instrumentation.AspNetCore</td>
+<td>2.5.1</td>
+<td>Route-aware ASP.NET Core request spans and incoming <code translate="no" v-pre>traceparent</code> handling</td>
+</tr>
+<tr>
+<td>SerilogTracing.Instrumentation.SqlClient</td>
+<td>2.5.1</td>
+<td>Command spans for <code translate="no" v-pre>Microsoft.Data.SqlClient</code>; brings <code translate="no" v-pre>Microsoft.Data.SqlClient</code> 7.1.1</td>
+</tr>
+<tr>
+<td>SerilogTracing.Sinks.Zipkin</td>
+<td>2.5.1</td>
+<td>Optional Zipkin export</td>
+</tr>
+<tr>
+<td>Microsoft.EntityFrameworkCore.Sqlite</td>
+<td>11.0.1</td>
+<td>Provider for the runnable EF Core example; not a tracing package</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>SerilogTracing 2.5.1 depends on Serilog 4.4.0 and works with the Serilog.AspNetCore 11.0.1 pipeline on the <a href="../overview/">overview</a> page. Npgsql emits activities through its <code translate="no" v-pre>Npgsql</code> <code translate="no" v-pre>ActivitySource</code> without an extra package.</p>
+<h2 id="setup">Setup</h2>
+<p>Create the logger normally, then create the listener once and keep it alive for the life of the process:</p>
+<div id="setup-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Serilog;
+using Serilog.Templates.Themes;
+using SerilogTracing;
+using SerilogTracing.Expressions;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(Formatters.CreateConsoleTextFormatter(TemplateTheme.Code))
+    .CreateLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>Three details matter:</p>
+<ul>
+<li><code translate="no" v-pre>TraceToSharedLogger()</code> resolves <code translate="no" v-pre>Log.Logger</code> each time an activity completes. It keeps working after <code translate="no" v-pre>AddSerilog</code> replaces the bootstrap logger with the final pipeline. <code translate="no" v-pre>TraceTo(logger)</code> binds to one specific logger instance instead. Do not pass a snapshot of <code translate="no" v-pre>Log.Logger</code> unless you mean it.</li>
+<li>The listener stays alive until it is disposed. Declare it once at the top of the application, outside the host lifecycle, or dispose it after the host stops. Disposing it stops tracing and detaches from the diagnostic listeners.</li>
+<li><code translate="no" v-pre>Formatters.CreateConsoleTextFormatter()</code> comes from SerilogTracing.Expressions. It prints a tree and the span duration. A plain text template can show <code translate="no" v-pre>TraceId</code>/<code translate="no" v-pre>SpanId</code> too; an <code translate="no" v-pre>ExpressionTemplate</code> uses <code translate="no" v-pre>@tr</code> and <code translate="no" v-pre>@sp</code>.</li>
+</ul>
+<h2 id="a-runnable-tracing-sample">A runnable tracing sample</h2>
+<p>This sample creates a root span with <code translate="no" v-pre>StartActivity</code>, a child span from a custom <code translate="no" v-pre>ActivitySource</code>, an inner logger span, and a log line inside the child. It uses a collecting sink to check that the parent links and the trace id are correct.</p>
+<p>Save it as <code translate="no" v-pre>tracing-basics.cs</code> and run <code translate="no" v-pre>dotnet run tracing-basics.cs</code>.</p>
+<div id="a-runnable-tracing-sample-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk
+#:package Serilog@4.4.2
+#:package Serilog.Sinks.Console@6.1.2
+#:package SerilogTracing@2.5.1
+#:package SerilogTracing.Expressions@2.5.1
+
+using System.Diagnostics;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using SerilogTracing;
+using SerilogTracing.Expressions;
+
+// SerilogTracing setup, a manual span, a custom ActivitySource child span, and a check of the trace.
+// Save as tracing-basics.cs and run: dotnet run tracing-basics.cs
+
+var events = new List&lt;LogEvent&gt;();
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(Formatters.CreateConsoleTextFormatter())
+    .WriteTo.Sink(new CollectingSink(events))
+    .CreateLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .TraceToSharedLogger();
+
+using (var checkout = Log.Logger.StartActivity(&quot;Checkout {OrderId}&quot;, &quot;ord_42&quot;))
+{
+    checkout.AddProperty(&quot;TenantId&quot;, &quot;ten_acme&quot;);
+
+    using (var price = BillingTelemetry.ActivitySource.StartActivity(&quot;Price order&quot;))
+    {
+        price?.SetTag(&quot;OrderId&quot;, &quot;ord_42&quot;);
+        Log.Information(&quot;Priced order {OrderId}&quot;, &quot;ord_42&quot;);
+
+        using (var audit = Log.Logger.StartActivity(&quot;Write audit {AuditId}&quot;, &quot;audit_1&quot;))
+        {
+            audit.Complete();
+        }
+    }
+
+    checkout.Complete();
+}
+
+await Log.CloseAndFlushAsync();
+
+var spans = events.Where(IsSpan).ToArray();
+var checkoutSpan = spans.Single(e =&gt; e.MessageTemplate.Text == &quot;Checkout {OrderId}&quot;);
+var priceSpan = spans.Single(e =&gt; e.MessageTemplate.Text == &quot;Price order&quot;);
+var auditSpan = spans.Single(e =&gt; e.MessageTemplate.Text == &quot;Write audit {AuditId}&quot;);
+var pricedLog = events.Single(e =&gt; !IsSpan(e) &amp;&amp; e.MessageTemplate.Text == &quot;Priced order {OrderId}&quot;);
+
+if (checkoutSpan.Properties.ContainsKey(&quot;ParentSpanId&quot;))
+    throw new InvalidOperationException(&quot;The checkout span should be the root span.&quot;);
+
+if (priceSpan.Properties[&quot;ParentSpanId&quot;].ToString() != checkoutSpan.SpanId.ToString())
+    throw new InvalidOperationException(&quot;The price span is not a child of the checkout span.&quot;);
+
+if (auditSpan.Properties[&quot;ParentSpanId&quot;].ToString() != priceSpan.SpanId.ToString())
+    throw new InvalidOperationException(&quot;The audit span is not a child of the price span.&quot;);
+
+if (pricedLog.TraceId != checkoutSpan.TraceId || pricedLog.SpanId != priceSpan.SpanId)
+    throw new InvalidOperationException(&quot;The log inside the price span did not carry its trace and span id.&quot;);
+
+if (Scalar(checkoutSpan, &quot;TenantId&quot;) != &quot;ten_acme&quot; || Scalar(priceSpan, &quot;OrderId&quot;) != &quot;ord_42&quot;)
+    throw new InvalidOperationException(&quot;Span properties did not reach the collecting sink.&quot;);
+
+Console.WriteLine($&quot;basics sample passed with {spans.Length} spans on trace {checkoutSpan.TraceId}&quot;);
+
+static bool IsSpan(LogEvent logEvent) =&gt;
+    logEvent.Properties.ContainsKey(&quot;SpanStartTimestamp&quot;);
+
+static string Scalar(LogEvent logEvent, string name) =&gt;
+    logEvent.Properties.TryGetValue(name, out var value) &amp;&amp; value is ScalarValue { Value: { } scalar }
+        ? scalar.ToString() ?? &quot;&quot;
+        : &quot;&quot;;
+
+static class BillingTelemetry
+{
+    public static ActivitySource ActivitySource { get; } = new(&quot;Billing.Custom&quot;);
+}
+
+sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) =&gt; events.Add(logEvent);
+}</code></pre>
+</doc-codeblock></div>
+<div id="a-runnable-tracing-sample-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[..] │ Priced order ord_42
+[..] ├ Write audit audit_1 (0.232 ms)
+[..] ├ Price order (12.627 ms)
+[..] └─ Checkout ord_42 (15.483 ms)
+basics sample passed with 3 spans on trace f2edf6c6af92d96c6ee4754fad611658</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>StartActivity</code> accepts a message template and returns a <code translate="no" v-pre>LoggerActivity</code>. Use <code translate="no" v-pre>AddProperty</code> for extra tags. Call <code translate="no" v-pre>Complete()</code> explicitly when the span must end before shutdown, or call <code translate="no" v-pre>Complete(LogEventLevel.Error, exception)</code> to mark a failed operation. Disposing the activity completes it if you have not called <code translate="no" v-pre>Complete()</code> already. A span from an <code translate="no" v-pre>ActivitySource</code> is picked up by the same listener; its display name and tags become the message template and properties.</p>
+<h2 id="aspnet-core-request-spans">ASP.NET Core request spans</h2>
+<p>Add <code translate="no" v-pre>Instrument.AspNetCoreRequests()</code> to the listener. It replaces the generic <code translate="no" v-pre>Microsoft.AspNetCore.Hosting.HttpRequestIn</code> activity with a span from <code translate="no" v-pre>SerilogTracing.Instrumentation.AspNetCore</code>, named <code translate="no" v-pre>HTTP {RequestMethod} {RequestPath}</code>, with <code translate="no" v-pre>RequestMethod</code> and <code translate="no" v-pre>RequestPath</code> at the start and <code translate="no" v-pre>StatusCode</code> at the end.</p>
+<p>Use this instead of <code translate="no" v-pre>UseSerilogRequestLogging</code> when SerilogTracing is installed. Both write a completion event for every request; registering both produces two lines per request. The request span is the single completion line in the <a href="../everything/">combined sample</a>.</p>
+<p>The options that matter:</p>
+<ul>
+<li><code translate="no" v-pre>MessageTemplate</code> changes the span name. <code translate="no" v-pre>{StatusCode}</code> is added when the response finishes, so it can appear in the template.</li>
+<li><code translate="no" v-pre>IncomingTraceParent</code> controls the incoming <code translate="no" v-pre>traceparent</code> header. <code translate="no" v-pre>Accept</code> is the default: continue the caller&#x27;s trace and span ids but ignore their sampling decision. <code translate="no" v-pre>Ignore</code> starts a new trace, which is the right choice for public endpoints. <code translate="no" v-pre>Trust</code> respects the caller&#x27;s sampling decision too, for internal services.</li>
+<li><code translate="no" v-pre>PostSamplingFilter</code> suppresses an entire request span before it starts. Use it for health probes and internal loopback calls.</li>
+<li><code translate="no" v-pre>GetRequestProperties</code>, <code translate="no" v-pre>GetResponseProperties</code>, and <code translate="no" v-pre>IsErrorResponse</code> replace the defaults. If you supply your own request or response callback, keep the properties from the default (<code translate="no" v-pre>RequestMethod</code>, <code translate="no" v-pre>RequestPath</code>, <code translate="no" v-pre>StatusCode</code>) yourself.</li>
+<li>A response of 500 or higher marks the span as Error. A 4xx response does not become a Warning automatically; log a separate Warning if your API policy needs that grading.</li>
+</ul>
+<p>Tenant and user values set with <code translate="no" v-pre>LogContext.PushProperty</code> are popped when middleware returns, before the request span is written. Set them as tags on <code translate="no" v-pre>Activity.Current</code> as well. The tag stays on the request span after the scope ends. Application log lines inside the request still get the <code translate="no" v-pre>LogContext</code> properties.</p>
+<p>Save the sample as <code translate="no" v-pre>tracing-aspnet.cs</code> and run <code translate="no" v-pre>dotnet run tracing-aspnet.cs</code>. It sends a request with a fixed <code translate="no" v-pre>traceparent</code>, checks that the server span continues that trace and uses the caller&#x27;s span as its parent, checks that a manual child span joins the same trace, checks that <code translate="no" v-pre>/health</code> produces no request span, and checks that a 500 response is an Error span.</p>
+<div id="aspnet-core-request-spans-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
+#:package Serilog.AspNetCore@11.0.1
+#:package SerilogTracing@2.5.1
+#:package SerilogTracing.Instrumentation.AspNetCore@2.5.1
+#:package SerilogTracing.Expressions@2.5.1
+#:package System.Text.Json@11.0.1
+
+using System.Diagnostics;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Templates;
+using Serilog.Templates.Themes;
+using SerilogTracing;
+using SerilogTracing.Expressions;
+
+// ASP.NET Core request spans, IncomingTraceParent, a custom child span, and health filtering.
+// Save as tracing-aspnet.cs and run: dotnet run tracing-aspnet.cs
+
+var events = new List&lt;LogEvent&gt;();
+var formatter = new ExpressionTemplate(
+    &quot;[{@t:HH:mm:ss} {@l:u3}] trace={@tr} span={@sp} &quot; +
+    &quot;{#if IsRootSpan()}└─ {#else if IsSpan()}├─ {#else if @sp is not null}│ {#else}◇ {#end}&quot; +
+    &quot;{@m}{#if IsSpan()} ({Milliseconds(Elapsed()):0.###} ms){#end}\n{@x}&quot;,
+    theme: TemplateTheme.Code,
+    nameResolver: new TracingNameResolver());
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(formatter)
+    .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .Instrument.AspNetCoreRequests(options =&gt;
+    {
+        options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;;
+        options.IncomingTraceParent = IncomingTraceParent.Accept;
+        options.PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;);
+    })
+    .TraceToSharedLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+    builder.WebHost.UseUrls(&quot;http://127.0.0.1:0&quot;);
+    builder.Services.ConfigureHttpJsonOptions(options =&gt;
+        options.SerializerOptions.TypeInfoResolverChain.Insert(0, BillingJsonContext.Default));
+    builder.Services.AddSerilog((services, configuration) =&gt; configuration
+        .ReadFrom.Services(services)
+        .MinimumLevel.Information()
+        .MinimumLevel.Override(&quot;Microsoft&quot;, LogEventLevel.Warning)
+        .MinimumLevel.Override(&quot;Microsoft.Hosting.Lifetime&quot;, LogEventLevel.Information)
+        .MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)
+        .MinimumLevel.Override(&quot;Experimental.System.Net&quot;, LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(formatter)
+        .WriteTo.Sink(new CollectingSink(events)));
+
+    var app = builder.Build();
+    app.Use(async (context, next) =&gt;
+    {
+        const string tenantId = &quot;ten_acme&quot;;
+        context.Items[&quot;TenantId&quot;] = tenantId;
+        Activity.Current?.SetTag(&quot;TenantId&quot;, tenantId);
+        await next();
+    });
+
+    app.MapGet(&quot;/invoices/{invoiceId}&quot;, (string invoiceId) =&gt;
+    {
+        using var activity = Log.Logger.StartActivity(&quot;Load invoice {InvoiceId}&quot;, invoiceId);
+        Log.Information(&quot;Loaded invoice {InvoiceId}&quot;, invoiceId);
+        return Results.Ok(new InvoiceBody(invoiceId));
+    });
+    app.MapGet(&quot;/boom&quot;, () =&gt; Results.StatusCode(500));
+    app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok(new HealthStatus(&quot;Healthy&quot;)));
+
+    await app.StartAsync();
+    var address = app.Services.GetRequiredService&lt;IServer&gt;()
+        .Features.Get&lt;IServerAddressesFeature&gt;()!.Addresses.Single();
+    using var http = new HttpClient { BaseAddress = new Uri(address) };
+
+    const string incomingTrace = &quot;0af7651916cd43dd8448eb211c80319c&quot;;
+    const string incomingSpan = &quot;b7ad6b7169203331&quot;;
+    using (var request = new HttpRequestMessage(HttpMethod.Get, &quot;/invoices/inv_7&quot;))
+    {
+        request.Headers.Add(&quot;traceparent&quot;, $&quot;00-{incomingTrace}-{incomingSpan}-01&quot;);
+        using var response = await http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+    }
+
+    using (var response = await http.GetAsync(&quot;/boom&quot;))
+        if ((int)response.StatusCode != 500)
+            throw new InvalidOperationException(&quot;The boom endpoint did not return 500.&quot;);
+
+    using (var response = await http.GetAsync(&quot;/health&quot;))
+        response.EnsureSuccessStatusCode();
+
+    await app.StopAsync();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, &quot;Billing API terminated during startup&quot;);
+    Environment.ExitCode = 1;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+var serverSpans = events
+    .Where(logEvent =&gt; IsSpan(logEvent) &amp;&amp; Source(logEvent) == &quot;SerilogTracing.Instrumentation.AspNetCore&quot;)
+    .ToArray();
+var requestSpan = serverSpans.Single(span =&gt; Scalar(span, &quot;RequestPath&quot;) == &quot;/invoices/inv_7&quot;);
+var childSpan = events.Single(logEvent =&gt; IsSpan(logEvent) &amp;&amp; logEvent.MessageTemplate.Text == &quot;Load invoice {InvoiceId}&quot;);
+
+if (requestSpan.TraceId?.ToString() != &quot;0af7651916cd43dd8448eb211c80319c&quot;)
+    throw new InvalidOperationException(&quot;The incoming traceparent trace id was not continued.&quot;);
+
+if (Scalar(requestSpan, &quot;ParentSpanId&quot;) != &quot;b7ad6b7169203331&quot;)
+    throw new InvalidOperationException(&quot;The incoming traceparent span id was not used as the parent.&quot;);
+
+if (Scalar(requestSpan, &quot;StatusCode&quot;) != &quot;200&quot; || Scalar(requestSpan, &quot;TenantId&quot;) != &quot;ten_acme&quot;)
+    throw new InvalidOperationException(&quot;The request span is missing its status or tenant property.&quot;);
+
+if (childSpan.TraceId != requestSpan.TraceId || Scalar(childSpan, &quot;ParentSpanId&quot;) != requestSpan.SpanId.ToString())
+    throw new InvalidOperationException(&quot;The manual child span did not join the request trace.&quot;);
+
+if (serverSpans.Any(span =&gt; Scalar(span, &quot;RequestPath&quot;) == &quot;/health&quot;))
+    throw new InvalidOperationException(&quot;The health request produced a span.&quot;);
+
+var boomSpan = serverSpans.Single(span =&gt; Scalar(span, &quot;RequestPath&quot;) == &quot;/boom&quot;);
+if (boomSpan.Level != LogEventLevel.Error || Scalar(boomSpan, &quot;StatusCode&quot;) != &quot;500&quot;)
+    throw new InvalidOperationException(&quot;The failed request was not recorded as an error span.&quot;);
+
+Console.WriteLine($&quot;aspnet tracing sample passed with {serverSpans.Length} request spans&quot;);
+
+static bool IsSpan(LogEvent logEvent) =&gt;
+    logEvent.Properties.ContainsKey(&quot;SpanStartTimestamp&quot;);
+
+static string Scalar(LogEvent logEvent, string name) =&gt;
+    logEvent.Properties.TryGetValue(name, out var value) &amp;&amp; value is ScalarValue { Value: { } scalar }
+        ? scalar.ToString() ?? &quot;&quot;
+        : &quot;&quot;;
+
+static string Source(LogEvent logEvent) =&gt; Scalar(logEvent, &quot;SourceContext&quot;);
+
+internal sealed record InvoiceBody(string InvoiceId);
+internal sealed record HealthStatus(string Status);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(InvoiceBody))]
+[JsonSerializable(typeof(HealthStatus))]
+internal partial class BillingJsonContext : JsonSerializerContext;
+
+sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) =&gt; events.Add(logEvent);
+}</code></pre>
+</doc-codeblock></div>
+<div id="aspnet-core-request-spans-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[..] trace=0af7651916cd43dd8448eb211c80319c span=05b4743c0d7a2fbc │ Loaded invoice inv_7
+[..] trace=0af7651916cd43dd8448eb211c80319c span=05b4743c0d7a2fbc ├─ Load invoice inv_7 (2.617 ms)
+[..] trace=0af7651916cd43dd8448eb211c80319c span=0da27c8cda578ef4 ├─ HTTP GET /invoices/inv_7 responded 200 (20.119 ms)
+[..] trace=80b83f8efbb2807b6e214e52bd66fa16 span=56a9184c7d720266 ├─ HTTP GET /boom responded 500 (0.542 ms)
+aspnet tracing sample passed with 2 request spans</code></pre>
+</doc-codeblock></div>
+<h2 id="httpclient">HttpClient</h2>
+<p><code translate="no" v-pre>HttpClient</code> requests are instrumented by default. The default instrumentor is included when the listener is created; add <code translate="no" v-pre>Instrument.HttpClientRequests(...)</code> only to change its template or callbacks. The <code translate="no" v-pre>System.Net.Http</code> span is a child of the current request span, uses the message template <code translate="no" v-pre>HTTP {RequestMethod} {RequestUri}</code>, includes <code translate="no" v-pre>StatusCode</code>, and treats a response of 400 or higher as an Error. Query string, user name, password, and fragment are trimmed from <code translate="no" v-pre>RequestUri</code> by default.</p>
+<div id="httpclient-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Instrument.HttpClientRequests(options =&gt;
+    {
+        options.MessageTemplate = &quot;Call {RequestMethod} {RequestUri}&quot;;
+        options.IsErrorResponse = response =&gt; (int)response.StatusCode &gt;= 500;
+    })
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>To replace the default instrumentor rather than add a second one, turn defaults off first:</p>
+<div id="httpclient-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Instrument.WithDefaultInstrumentation(false)
+    .Instrument.HttpClientRequests()
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>The <code translate="no" v-pre>traceparent</code> header on a real socket is written by <code translate="no" v-pre>SocketsHttpHandler</code> from <code translate="no" v-pre>Activity.Current</code>, which is the <code translate="no" v-pre>HttpClient</code> span. A fake <code translate="no" v-pre>HttpMessageHandler</code> used as a test double never opens a socket, so it produces no <code translate="no" v-pre>HttpClient</code> activity and does not propagate <code translate="no" v-pre>traceparent</code>. That is why the combined sample posts to its own loopback endpoint at <code translate="no" v-pre>/internal/receipts/{invoiceId}</code>; the receiving request span continues the same trace and the response returns the <code translate="no" v-pre>traceparent</code> that was sent.</p>
+<p>A broad <code translate="no" v-pre>MinimumLevel.Override(&quot;System&quot;, LogEventLevel.Warning)</code> also suppresses <code translate="no" v-pre>System.Net.Http</code> spans, because the activity source name is used as the logger&#x27;s <code translate="no" v-pre>SourceContext</code>. Add an explicit <code translate="no" v-pre>System.Net.Http</code> override at Information and filter out its non-span framework lines, or use <code translate="no" v-pre>InitialLevel.Override(&quot;System.Net.Http&quot;, LogEventLevel.Warning)</code> if a Warning-level span is acceptable. The combined sample uses the explicit override and keeps only events with <code translate="no" v-pre>SpanStartTimestamp</code>.</p>
+<h2 id="ef-core">EF Core</h2>
+<p>EF Core writes command events to the <code translate="no" v-pre>Microsoft.EntityFrameworkCore</code> <code translate="no" v-pre>DiagnosticListener</code>; it does not publish an <code translate="no" v-pre>ActivitySource</code> for its commands. SerilogTracing ships an instrumentor for ASP.NET Core requests and one for <code translate="no" v-pre>Microsoft.Data.SqlClient</code>, but not one for EF Core. Add a small instrumentor using the same public extension points the SQL client package uses: <code translate="no" v-pre>IActivityInstrumentor</code> and <code translate="no" v-pre>IInstrumentationEventObserver</code>.</p>
+<p>The instrumentor below subscribes to the EF Core command events (<code translate="no" v-pre>CommandExecuting</code>, <code translate="no" v-pre>CommandExecuted</code>, <code translate="no" v-pre>CommandError</code>, and <code translate="no" v-pre>CommandCanceled</code>), starts an <code translate="no" v-pre>Activity</code> from the <code translate="no" v-pre>Billing.EntityFrameworkCore</code> source, sets the message template <code translate="no" v-pre>EF {Operation} {Database}</code>, and adds <code translate="no" v-pre>Provider</code> and, after completion, <code translate="no" v-pre>Result</code>. An error event marks the span as Error and attaches the exception. Command text and parameter values are not captured by default; a SQL statement or its parameters can contain customer data.</p>
+<p>Register it with <code translate="no" v-pre>.Instrument.With(new EfCoreCommandActivityInstrumentor())</code>. <code translate="no" v-pre>With</code> adds an instrumentor without removing the default <code translate="no" v-pre>HttpClient</code> instrumentor. The approach works with any EF Core provider; the runnable sample uses SQLite because it needs no database server.</p>
+<div id="ef-core-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Instrument.With(new EfCoreCommandActivityInstrumentor())
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>Save the full sample as <code translate="no" v-pre>tracing-efcore.cs</code> and run <code translate="no" v-pre>dotnet run tracing-efcore.cs</code>. It creates a SQLite database, fetches one invoice inside a logger span, and checks that the EF Core command span is a child of that span with the right trace id, operation, database, and provider.</p>
+<div id="ef-core-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:property PublishAot=false
+#:sdk Microsoft.NET.Sdk
+#:package Serilog@4.4.2
+#:package Serilog.Sinks.Console@6.1.2
+#:package SerilogTracing@2.5.1
+#:package SerilogTracing.Expressions@2.5.1
+#:package Microsoft.EntityFrameworkCore.Sqlite@11.0.1
+
+using System.Data.Common;
+using System.Diagnostics;
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Parsing;
+using SerilogTracing;
+using SerilogTracing.Expressions;
+using SerilogTracing.Instrumentation;
+
+// EF Core command spans through the Microsoft.EntityFrameworkCore DiagnosticListener.
+// Save as tracing-efcore.cs and run: dotnet run tracing-efcore.cs
+
+var events = new List&lt;LogEvent&gt;();
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(Formatters.CreateConsoleTextFormatter())
+    .WriteTo.Sink(new CollectingSink(events))
+    .CreateLogger();
+
+using var listener = new ActivityListenerConfiguration()
+    .Instrument.With(new EfCoreCommandActivityInstrumentor())
+    .TraceToSharedLogger();
+
+var dbPath = Path.Combine(Path.GetTempPath(), &quot;billing-tracing.db&quot;);
+File.Delete(dbPath);
+var options = new DbContextOptionsBuilder&lt;BillingDb&gt;()
+    .UseSqlite($&quot;Data Source={dbPath}&quot;)
+    .Options;
+
+await using (var setup = new BillingDb(options))
+{
+    await setup.Database.EnsureCreatedAsync();
+    setup.Invoices.Add(new Invoice { Id = &quot;inv_7&quot;, Amount = 19.00m });
+    await setup.SaveChangesAsync();
+}
+
+events.Clear();
+
+using (var fetch = Log.Logger.StartActivity(&quot;Fetch invoice {InvoiceId}&quot;, &quot;inv_7&quot;))
+{
+    await using var db = new BillingDb(options);
+    var invoice = await db.Invoices.SingleAsync(item =&gt; item.Id == &quot;inv_7&quot;);
+    if (invoice.Amount != 19.00m)
+        throw new InvalidOperationException(&quot;The seeded invoice was not loaded.&quot;);
+    fetch.Complete();
+}
+
+await Log.CloseAndFlushAsync();
+
+var rootSpan = events.Single(logEvent =&gt;
+    IsSpan(logEvent) &amp;&amp; logEvent.MessageTemplate.Text == &quot;Fetch invoice {InvoiceId}&quot;);
+var efSpan = events.Single(logEvent =&gt;
+    IsSpan(logEvent) &amp;&amp; logEvent.MessageTemplate.Text == &quot;EF {Operation} {Database}&quot;);
+
+if (efSpan.TraceId != rootSpan.TraceId || Scalar(efSpan, &quot;ParentSpanId&quot;) != rootSpan.SpanId.ToString())
+    throw new InvalidOperationException(&quot;The EF span is not a child of the fetch span.&quot;);
+
+if (Scalar(efSpan, &quot;Operation&quot;) != &quot;SELECT&quot; || Scalar(efSpan, &quot;Database&quot;) != &quot;main&quot;)
+    throw new InvalidOperationException(&quot;The EF span is missing its operation or database property.&quot;);
+
+if (!Scalar(efSpan, &quot;Provider&quot;).Contains(&quot;Sqlite&quot;, StringComparison.Ordinal))
+    throw new InvalidOperationException(&quot;The EF span is missing its provider property.&quot;);
+
+Console.WriteLine($&quot;ef core tracing sample passed with {events.Count} events&quot;);
+
+static bool IsSpan(LogEvent logEvent) =&gt;
+    logEvent.Properties.ContainsKey(&quot;SpanStartTimestamp&quot;);
+
+static string Scalar(LogEvent logEvent, string name) =&gt;
+    logEvent.Properties.TryGetValue(name, out var value) &amp;&amp; value is ScalarValue { Value: { } scalar }
+        ? scalar.ToString() ?? &quot;&quot;
+        : &quot;&quot;;
+
+sealed class BillingDb(DbContextOptions&lt;BillingDb&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Invoice&gt; Invoices =&gt; Set&lt;Invoice&gt;();
+}
+
+sealed class Invoice
+{
+    public string Id { get; set; } = &quot;&quot;;
+    public decimal Amount { get; set; }
+}
+
+sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
+{
+    public void Emit(LogEvent logEvent) =&gt; events.Add(logEvent);
+}
+
+sealed class EfCoreCommandActivityInstrumentor : IActivityInstrumentor, IInstrumentationEventObserver
+{
+    const string DiagnosticListenerName = &quot;Microsoft.EntityFrameworkCore&quot;;
+    const string CommandExecuting = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandExecuting&quot;;
+    const string CommandExecuted = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandExecuted&quot;;
+    const string CommandError = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandError&quot;;
+    const string CommandCanceled = &quot;Microsoft.EntityFrameworkCore.Database.Command.CommandCanceled&quot;;
+
+    static readonly ActivitySource ActivitySource = new(&quot;Billing.EntityFrameworkCore&quot;);
+    static readonly MessageTemplate MessageTemplate = new MessageTemplateParser().Parse(&quot;EF {Operation} {Database}&quot;);
+
+    public bool ShouldSubscribeTo(string diagnosticListenerName) =&gt;
+        diagnosticListenerName == DiagnosticListenerName;
+
+    public void InstrumentActivity(Activity activity, string eventName, object eventArgs)
+    {
+    }
+
+    public void OnNext(string eventName, object? eventArgs)
+    {
+        switch (eventName)
+        {
+            case CommandExecuting:
+            {
+                var command = Get&lt;DbCommand&gt;(eventArgs, &quot;Command&quot;);
+                if (command is null)
+                    return;
+
+                var context = Get&lt;DbContext&gt;(eventArgs, &quot;Context&quot;);
+                var activity = ActivitySource.StartActivity(&quot;EF query&quot;, ActivityKind.Client);
+                if (activity is null)
+                    return;
+
+                var database = command.Connection?.Database ?? &quot;&quot;;
+                var operation = OperationOf(command);
+                ActivityInstrumentation.SetMessageTemplateOverride(activity, MessageTemplate);
+                ActivityInstrumentation.SetLogEventProperties(
+                    activity,
+                    new LogEventProperty(&quot;Database&quot;, new ScalarValue(database)),
+                    new LogEventProperty(&quot;Operation&quot;, new ScalarValue(operation)),
+                    new LogEventProperty(&quot;Provider&quot;, new ScalarValue(context?.Database.ProviderName ?? command.GetType().FullName ?? &quot;unknown&quot;)));
+                activity.DisplayName = $&quot;EF {operation} {database}&quot;;
+                break;
+            }
+            case CommandExecuted:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                if (Get&lt;object&gt;(eventArgs, &quot;Result&quot;) is { } result)
+                    ActivityInstrumentation.SetLogEventProperty(activity, &quot;Result&quot;, new ScalarValue(result));
+
+                activity.Stop();
+                break;
+            }
+            case CommandError:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                if (Get&lt;Exception&gt;(eventArgs, &quot;Exception&quot;) is { } exception)
+                {
+                    ActivityInstrumentation.TrySetException(activity, exception);
+                    activity.SetStatus(ActivityStatusCode.Error, exception.Message);
+                }
+                else
+                {
+                    activity.SetStatus(ActivityStatusCode.Error);
+                }
+
+                activity.Stop();
+                break;
+            }
+            case CommandCanceled:
+            {
+                var activity = Activity.Current;
+                if (activity?.Source != ActivitySource)
+                    return;
+
+                activity.SetStatus(ActivityStatusCode.Error);
+                activity.Stop();
+                break;
+            }
+        }
+    }
+
+    static T? Get&lt;T&gt;(object? payload, string name) where T : class
+    {
+        if (payload is null)
+            return null;
+
+        var property = payload.GetType().GetProperty(
+            name,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        return property?.GetValue(payload) as T;
+    }
+
+    static string OperationOf(DbCommand command)
+    {
+        var text = command.CommandText.TrimStart();
+        var end = text.IndexOfAny([' ', '\r', '\n', '\t']);
+        var word = end &lt; 0 ? text : text[..end];
+        return word.ToUpperInvariant() switch
+        {
+            &quot;SELECT&quot; or &quot;INSERT&quot; or &quot;UPDATE&quot; or &quot;DELETE&quot; or &quot;EXEC&quot; or &quot;PRAGMA&quot; or &quot;CREATE&quot; =&gt; word.ToUpperInvariant(),
+            _ =&gt; command.CommandType.ToString().ToUpperInvariant()
+        };
+    }
+}</code></pre>
+</doc-codeblock></div>
+<div id="ef-core-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">[..] └─ EF PRAGMA main (5.801 ms)
+[..] └─ EF CREATE main (0.603 ms)
+[..] └─ EF INSERT main (2.013 ms)
+[..] ├ EF SELECT main (0.077 ms)
+[..] └─ Fetch invoice inv_7 (108.023 ms)
+ef core tracing sample passed with 2 events</code></pre>
+</doc-codeblock></div>
+<p>If your application already uses the OpenTelemetry SDK, the pre-release <code translate="no" v-pre>OpenTelemetry.Instrumentation.EntityFrameworkCore</code> package can also bridge these diagnostic events to an <code translate="no" v-pre>ActivitySource</code>; SerilogTracing&#x27;s listener can consume those activities too. The instrumentor above avoids adding the OpenTelemetry SDK when SerilogTracing is the only tracing pipeline.</p>
+<h2 id="sql-server-and-npgsql">SQL Server and Npgsql</h2>
+<p><code translate="no" v-pre>Microsoft.Data.SqlClient</code> does not create spans by default. Add the SerilogTracing SQL client instrumentation package and register it:</p>
+<div id="sql-server-and-npgsql-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Instrument.SqlClientCommands(options =&gt;
+    {
+        options.MessageTemplate = &quot;SQL {Operation} {Database}&quot;;
+        options.IncludeCommandText = false;
+        options.InferOperation = true;
+    })
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>The default template is <code translate="no" v-pre>SQL {Operation} {Database}</code>. The default properties are <code translate="no" v-pre>Operation</code>, <code translate="no" v-pre>Database</code>, and <code translate="no" v-pre>NetworkServerTime</code> after the command finishes. <code translate="no" v-pre>IncludeCommandText</code> stays false because command text can contain sensitive values; <code translate="no" v-pre>InferOperation</code> attempts a simple <code translate="no" v-pre>SELECT</code>, <code translate="no" v-pre>INSERT</code>, <code translate="no" v-pre>UPDATE</code>, <code translate="no" v-pre>DELETE</code>, or <code translate="no" v-pre>EXEC</code> classification from the text. <code translate="no" v-pre>GetCommandProperties</code> and <code translate="no" v-pre>GetStatisticsProperties</code> replace the default callbacks if you need a custom shape.</p>
+<p>Npgsql already emits activities for commands from its <code translate="no" v-pre>Npgsql</code> <code translate="no" v-pre>ActivitySource</code>; no extra package is required. The source inherits the same level rules as every other logger:</p>
+<div id="sql-server-and-npgsql-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .InitialLevel.Override(&quot;Npgsql&quot;, LogEventLevel.Debug)
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>InitialLevel.Override</code> sets the level assigned when an activity starts, but the logger still performs its normal level check. With the default Information minimum level, assigning <code translate="no" v-pre>Debug</code> suppresses Npgsql spans; turn Debug on for that source only while you are diagnosing a query. Setting <code translate="no" v-pre>Warning</code> raises the initial level instead and keeps the span at Warning.</p>
+<p>If you use EF Core with Npgsql and also register the EF Core instrumentor above, both an EF command span and an Npgsql command span are produced for one query. Keep one, or lower the source you do not want with <code translate="no" v-pre>InitialLevel.Override(&quot;Npgsql&quot;, LogEventLevel.Debug)</code> when the logger minimum level is Information. Libraries that publish an <code translate="no" v-pre>ActivitySource</code> (Npgsql, <code translate="no" v-pre>System.Net.Http</code>, ASP.NET Core, and others) appear automatically once the listener is active; a library that only writes a <code translate="no" v-pre>DiagnosticListener</code> needs an instrumentor like the SQL client and EF Core examples.</p>
+<h2 id="custom-spans-and-background-work">Custom spans and background work</h2>
+<p>Use <code translate="no" v-pre>StartActivity</code> when the work is yours and you want the span written through a particular logger:</p>
+<div id="custom-spans-and-background-work-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var context = ActivityContext.Parse(traceparent, null);
+
+using var activity = Log.Logger.StartActivity(
+    ActivityKind.Server,
+    context,
+    LogEventLevel.Information,
+    &quot;Handle payment for {InvoiceId}&quot;,
+    invoiceId);
+activity.AddProperty(&quot;TenantId&quot;, tenantId);
+
+// Log lines here carry the same trace id and span id.
+activity.Complete();</code></pre>
+</doc-codeblock></div>
+<p>Use <code translate="no" v-pre>new ActivitySource(&quot;Billing.Payments&quot;)</code> when you want the span to be visible to other <code translate="no" v-pre>System.Diagnostics</code> listeners as well as SerilogTracing. The listener picks up every source, and <code translate="no" v-pre>SetTag</code> on the activity becomes a property on the event. Put quiet sources under <code translate="no" v-pre>InitialLevel.Override</code>.</p>
+<p>A background job has no ambient request. Carry the trace id and parent span id on the job message, rebuild an <code translate="no" v-pre>ActivityContext</code> with <code translate="no" v-pre>isRemote: true</code>, and call <code translate="no" v-pre>Log.Logger.StartActivity(ActivityKind.Consumer, parentContext, ...)</code> so the worker&#x27;s span continues the request trace. The <a href="../background-work/">background work</a> page shows the complete worker sample with SerilogTracing.</p>
+<h2 id="formatting">Formatting</h2>
+<p>For console output, <code translate="no" v-pre>Formatters.CreateConsoleTextFormatter()</code> gives spans a tree and a duration. For a custom template, use <code translate="no" v-pre>SerilogTracing.Expressions</code> with <code translate="no" v-pre>TracingNameResolver</code>. It adds <code translate="no" v-pre>IsSpan()</code>, <code translate="no" v-pre>IsRootSpan()</code>, <code translate="no" v-pre>Elapsed()</code>, <code translate="no" v-pre>Milliseconds()</code>, <code translate="no" v-pre>Microseconds()</code>, and <code translate="no" v-pre>Nanoseconds()</code> to Serilog expressions:</p>
+<div id="formatting-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var formatter = new ExpressionTemplate(
+    &quot;[{@t:HH:mm:ss} {@l:u3}] trace={@tr} span={@sp} &quot; +
+    &quot;{#if IsRootSpan()}└─ {#else if IsSpan()}├─ {#else if @sp is not null}│ {#else}◇ {#end}&quot; +
+    &quot;{@m}{#if IsSpan()} ({Milliseconds(Elapsed()):0.###} ms){#end}\n{@x}&quot;,
+    theme: TemplateTheme.Code,
+    nameResolver: new TracingNameResolver());</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WithSpanTimingMilliseconds()</code> (from SerilogTracing) adds an <code translate="no" v-pre>Elapsed</code> property to every span event, which is useful for a text template or compact JSON that cannot call the expression functions. Compact JSON already writes <code translate="no" v-pre>TraceId</code>, <code translate="no" v-pre>SpanId</code>, and the span properties (<code translate="no" v-pre>SpanStartTimestamp</code>, <code translate="no" v-pre>ParentSpanId</code>, <code translate="no" v-pre>SpanKind</code>) as regular event fields.</p>
+<h2 id="sinks-levels-and-sampling">Sinks, levels, and sampling</h2>
+<p>The sinks on the <a href="../sinks/">Sinks</a> page accept spans without any tracing-specific change. Seq shows the span hierarchy. <code translate="no" v-pre>WriteTo.OpenTelemetry()</code> recognises events carrying <code translate="no" v-pre>SpanStartTimestamp</code> and sends them as OTLP traces while ordinary events go as OTLP logs; leave <code translate="no" v-pre>Endpoint</code> as the collector base address and it appends <code translate="no" v-pre>/v1/logs</code> and <code translate="no" v-pre>/v1/traces</code>. Zipkin is available through <code translate="no" v-pre>SerilogTracing.Sinks.Zipkin</code>. Console, file, and other flat sinks still receive the span events with their timing properties.</p>
+<p>Levels and sampling answer different questions:</p>
+<ul>
+<li><code translate="no" v-pre>MinimumLevel.Override(&quot;Some.Source&quot;, LogEventLevel.Warning)</code> drops spans from that activity source. A broad <code translate="no" v-pre>Microsoft</code> or <code translate="no" v-pre>System</code> override also drops the spans under those prefixes, including <code translate="no" v-pre>System.Net.Http</code> and EF Core&#x27;s own logs. Add a more specific override for the span source when you want the span but not the framework&#x27;s ordinary log lines.</li>
+<li><code translate="no" v-pre>InitialLevel.Override(&quot;Npgsql&quot;, LogEventLevel.Debug)</code> sets the level assigned to a source&#x27;s activities when they start; the logger&#x27;s minimum level is still checked. With the default Information minimum, <code translate="no" v-pre>Debug</code> lowers the source out of the pipeline, while <code translate="no" v-pre>Warning</code> raises its spans to Warning. <code translate="no" v-pre>InitialLevel.IgnoreChanges()</code> caches the level decision for the listener&#x27;s lifetime as a performance optimisation; leave it off when the logger levels can be reloaded at runtime.</li>
+<li><code translate="no" v-pre>Sample.AllTraces()</code> is the default. <code translate="no" v-pre>Sample.OneTraceIn(1000)</code> records one root trace in a thousand. <code translate="no" v-pre>Sample.Using(...)</code> plugs in a custom policy. <code translate="no" v-pre>PostSamplingFilter</code> on the ASP.NET Core instrumentor suppresses specific requests before sampling. <code translate="no" v-pre>IncomingTraceParent</code> decides whether a caller&#x27;s sampling decision is trusted.</li>
+<li>Sampling affects spans only. Log events written during an unsampled trace are still recorded and still carry the trace and span ids; the matching spans are simply absent. Trace sampling and log leveling are separate controls.</li>
+</ul>
+<div id="sinks-levels-and-sampling-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Sample.OneTraceIn(1000)
+    .InitialLevel.Override(&quot;Npgsql&quot;, LogEventLevel.Debug)
+    .Instrument.AspNetCoreRequests(options =&gt;
+        options.IncomingTraceParent = IncomingTraceParent.Trust)
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>Use <code translate="no" v-pre>ActivityEvents.AsLogEvents()</code> on the listener configuration if you also want embedded <code translate="no" v-pre>ActivityEvent</code> objects written as separate log events. Exception events already map to the span&#x27;s <code translate="no" v-pre>Exception</code> and are not duplicated.</p>
+<h2 id="testing-spans">Testing spans</h2>
+<p>The collecting sink used throughout this section is enough to test tracing. Spans are the events whose <code translate="no" v-pre>Properties</code> contain <code translate="no" v-pre>SpanStartTimestamp</code>. The trace and span ids are the event&#x27;s <code translate="no" v-pre>TraceId</code> and <code translate="no" v-pre>SpanId</code>; the parent id is <code translate="no" v-pre>Properties[&quot;ParentSpanId&quot;]</code>. <code translate="no" v-pre>tracing-basics.cs</code> proves the parent chain for a manual span, a custom <code translate="no" v-pre>ActivitySource</code> span, and a nested logger span. <code translate="no" v-pre>tracing-aspnet.cs</code> proves <code translate="no" v-pre>IncomingTraceParent</code>, the health filter, error status, and tenant tags. Use the same checks in application tests rather than asserting only that a message was written.</p>
+<h2 id="fully-integrated-example">Fully integrated example</h2>
+<p>The <a href="../everything/">combined sample</a> puts the whole pipeline in one file: bootstrap logger, levels, enrichers, ASP.NET Core request spans, <code translate="no" v-pre>HttpClient</code> spans with <code translate="no" v-pre>traceparent</code> propagation, EF Core command spans, SQL Server instrumentation registration, a custom <code translate="no" v-pre>ActivitySource</code>, a background worker continuing the request trace, tenant and correlation tags, redaction, and exception handling.</p>
+<h2 id="related-topics">Related Topics</h2>
+<ul>
+<li>See <a href="../correlation/">Correlation</a></li>
+<li>See <a href="../background-work/">Background work and cost</a></li>
+<li>See <a href="../sinks/">Sinks</a></li>
+<li>See <a href="../everything/">Combined sample</a></li>
+<li>See <a href="https://github.com/serilog-tracing/serilog-tracing" class="outbound" target="_blank"><span>SerilogTracing README</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
+</ul>
+<div id="retype-backlinks">
+    <h2>See also</h2>
+<div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/aspnet-core/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">ASP.NET Core integration</span>
+            </div>
+            <p class="card-compact-description">The billing API keeps Information for its own events, Warning for the framework, and a fixed set of properties on every line.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/background-work/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Background work and cost</span>
+            </div>
+            <p class="card-compact-description">A job has no HTTP request. The trace, the tenant, and the user have to be copied onto the message or they disappear at the boundary.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/correlation/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Correlation</span>
+            </div>
+            <p class="card-compact-description">Search production logs by the W3C trace id. Keep a caller's correlation id only when they sent one and the value is safe to store.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/platform/logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Logging</span>
+            </div>
+            <p class="card-compact-description">ILogger is the logging abstraction. The sink (console, file, or a vendor) is a registration.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/devops/monitoring/logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Logging</span>
+            </div>
+            <p class="card-compact-description">Capturing application behavior for debugging and monitoring.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/aspnet-core/observability/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Observability</span>
+            </div>
+            <p class="card-compact-description">Logs, metrics, and traces from the running API. Alerting and the operational response live in the DevOps monitoring pages.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/12-monitoring-operations/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Your job isn't done when code ships. Observability keeps your SaaS running smoothly.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/overview/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Overview</span>
+            </div>
+            <p class="card-compact-description">Every billing request should leave one trail a support person can search: what happened, for which tenant, and which trace it belongs to.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/request-logging/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Request logging</span>
+            </div>
+            <p class="card-compact-description">One completion line per HTTP request is enough. The framework's start and finish lines are not.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/sinks/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Sinks</span>
+            </div>
+            <p class="card-compact-description">Development reads a text console. Production writes one JSON object per line, keeps a short rolling file, and ships the same events over OTLP. Seq stays on the developer machine.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tenants/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Tenants and users</span>
+            </div>
+            <p class="card-compact-description">A line that names an invoice and not the tenant can be matched to the wrong customer. Every line written while a tenant's request runs carries that tenant and that user.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/testing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Testing</span>
+            </div>
+            <p class="card-compact-description">A level override that looks right in a sample can still store every framework debug line. The check is a sink that keeps the events in a list.</p>
+        </div>
+    </a>
+</div>
+</div>
+</div>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/correlation/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Correlation</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../../building-a-saas/logging/tenants/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Tenants and users</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Tracing with SerilogTracing", level: 3, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/building-a-saas/logging/tracing.md" }</script>
+</body>
+</html>

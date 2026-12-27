@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -171,6 +171,25 @@
 <h2 id="placement">Placement</h2>
 <p><code translate="no" v-pre>UseSerilogRequestLogging</code> times everything that runs inside it and writes the line when the rest of the pipeline returns. Register it early, before endpoints, so the elapsed time covers authentication, the tenant check, and the action. Register the exception handler inside it so a thrown exception has already been turned into a status code by the time the line is written. Middleware registered before it, such as static files, is not included in the timing. That is how a noisy handler stays out of the request log.</p>
 <p>The completion line is written after the inner pipeline returns. A <code translate="no" v-pre>LogContext</code> property pushed by middleware inside the request logger is still active at that moment. A property pushed by middleware outside it has already been disposed. Values you only know at the end of the request, such as the endpoint name and the status code, are attached with <code translate="no" v-pre>EnrichDiagnosticContext</code>, which runs while the <code translate="no" v-pre>HttpContext</code> is still available.</p>
+<h2 id="with-serilogtracing">With SerilogTracing</h2>
+<p>If the application uses <a href="../tracing/">SerilogTracing</a>, the request completion line is the ASP.NET Core request span. Add <code translate="no" v-pre>Instrument.AspNetCoreRequests()</code> to the listener and do not also call <code translate="no" v-pre>UseSerilogRequestLogging</code>; both write one completion event per request, so registering both produces two lines.</p>
+<p>The equivalent settings live on <code translate="no" v-pre>HttpRequestInActivityInstrumentationOptions</code>:</p>
+<ul>
+<li>Set <code translate="no" v-pre>MessageTemplate</code> to <code translate="no" v-pre>&quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;</code> to keep the same line as the <code translate="no" v-pre>UseSerilogRequestLogging</code> sample. The duration is printed by the formatter with <code translate="no" v-pre>Milliseconds(Elapsed())</code> rather than through the template.</li>
+<li>Use <code translate="no" v-pre>PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;)</code> to drop health probes. The request span never starts, so it writes no line.</li>
+<li>Use <code translate="no" v-pre>GetRequestProperties</code> or <code translate="no" v-pre>GetResponseProperties</code> when the property needs the request or response at that moment. Set tags on <code translate="no" v-pre>Activity.Current</code> from middleware for values such as <code translate="no" v-pre>TenantId</code> and <code translate="no" v-pre>UserId</code>; tags stay on the span after the middleware&#x27;s <code translate="no" v-pre>LogContext</code> scope ends.</li>
+<li>A response of 500 or higher is an Error span. A 4xx response or a slow 200 is not automatically Warning. If that grading is a requirement, keep <code translate="no" v-pre>UseSerilogRequestLogging</code> for the completion line or emit an explicit Warning when the policy says so.</li>
+</ul>
+<div id="with-serilogtracing-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using var listener = new ActivityListenerConfiguration()
+    .Instrument.AspNetCoreRequests(options =&gt;
+    {
+        options.MessageTemplate = &quot;HTTP {RequestMethod} {RequestPath} responded {StatusCode}&quot;;
+        options.PostSamplingFilter = context =&gt; !context.Request.Path.StartsWithSegments(&quot;/health&quot;);
+    })
+    .TraceToSharedLogger();</code></pre>
+</doc-codeblock></div>
+<p>The <a href="../tracing/">tracing page</a> has the complete request-span sample and the health, tenant, and <code translate="no" v-pre>traceparent</code> checks.</p>
 <h2 id="the-message-the-level-and-what-stays-off-the-line">The message, the level, and what stays off the line</h2>
 <p>The template names the method, the path, the status code, and the elapsed milliseconds. <code translate="no" v-pre>IncludeQueryInRequestPath</code> stays false. Reset tokens and API keys show up in query strings, and the path is enough to find the route.</p>
 <p><code translate="no" v-pre>GetLevel</code> picks the level from the outcome:</p>
@@ -292,6 +311,7 @@ internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
 <li>See <a href="../aspnet-core/">ASP.NET Core integration</a></li>
+<li>See <a href="../tracing/">SerilogTracing</a></li>
 <li>See <a href="../correlation/">Correlation</a></li>
 <li>See <a href="../tenants/">Tenants and users</a></li>
 <li>See <a href="../redaction/">Redaction</a></li>

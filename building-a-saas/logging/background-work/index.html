@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850843610838">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.850843610838" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.850843610838" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.850843610838" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851699025739" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -169,19 +169,22 @@
 <h1 id="background-work-and-cost">Background work and cost</h1>
 <p>A job has no HTTP request. The trace, the tenant, and the user have to be copied onto the message or they disappear at the boundary.</p>
 <h2 id="flowing-the-ids">Flowing the ids</h2>
-<p>When the request enqueues work, copy <code translate="no" v-pre>Activity.Current.TraceId</code>, <code translate="no" v-pre>Activity.Current.SpanId</code>, the correlation id, the tenant id, and the user id onto the job. The worker starts a new <code translate="no" v-pre>Activity</code>, sets its parent to that trace and span, and pushes the tenant, user, and correlation id with <code translate="no" v-pre>BeginScope</code> (or <code translate="no" v-pre>LogContext.PushProperty</code>). The worker&#x27;s lines then carry the same trace id as the request that queued them.</p>
+<p>When the request enqueues work, copy <code translate="no" v-pre>Activity.Current.TraceId</code>, <code translate="no" v-pre>Activity.Current.SpanId</code>, the correlation id, the tenant id, and the user id onto the job. The worker rebuilds an <code translate="no" v-pre>ActivityContext</code> with <code translate="no" v-pre>isRemote: true</code>, starts a consumer span with <code translate="no" v-pre>Log.Logger.StartActivity(ActivityKind.Consumer, parentContext, ...)</code>, and adds the tenant, user, and correlation id as span properties. The same ids go on <code translate="no" v-pre>BeginScope</code> (or <code translate="no" v-pre>LogContext.PushProperty</code>) for the worker&#x27;s own log lines. <code translate="no" v-pre>StartActivity</code> writes the worker span through the Serilog pipeline, and the worker&#x27;s lines carry the same trace id as the request that queued them.</p>
 <p><code translate="no" v-pre>IHttpContextAccessor</code> is null on the worker thread. Do not look the tenant up from it. The message is the source.</p>
-<p>The sample is a hosted service. It reads one job, continues the parent trace, logs the invoice, and checks that the new activity&#x27;s trace id equals the parent&#x27;s. Save it as <code translate="no" v-pre>logging-workers.cs</code> and run <code translate="no" v-pre>dotnet run logging-workers.cs</code>.</p>
+<p>The sample is a hosted service. It reads one job, continues the parent trace with a <code translate="no" v-pre>StartActivity</code> consumer span, logs the invoice, and checks that the new span&#x27;s trace id equals the parent&#x27;s. Save it as <code translate="no" v-pre>logging-workers.cs</code> and run <code translate="no" v-pre>dotnet run logging-workers.cs</code>.</p>
 <div id="flowing-the-ids-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Worker
 #:package Microsoft.Extensions.Hosting@10.0.16
 #:package Serilog.Extensions.Hosting@11.0.1
 #:package Serilog.Sinks.Console@6.1.2
+#:package SerilogTracing@2.5.1
 
 using System.Diagnostics;
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Events;
+using SerilogTracing;
 
 // A hosted worker continues the trace and tenant that were current when the job was queued.
 // Save as logging-workers.cs and run: dotnet run logging-workers.cs
@@ -193,6 +196,8 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
     .WriteTo.Console(outputTemplate: &quot;[{Level:u3}] trace={TraceId} {Message:lj} {Properties:j}{NewLine}&quot;)
     .CreateBootstrapLogger();
+
+using var listener = new ActivityListenerConfiguration().TraceToSharedLogger();
 
 try
 {
@@ -255,12 +260,21 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger&lt;InvoiceWorker&gt; logg
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var job = await queue.Reader.ReadAsync(stoppingToken);
-        var parentTrace = ActivityTraceId.CreateFromString(job.TraceId);
-        var parentSpan = ActivitySpanId.CreateFromString(job.ParentSpanId);
+        var parentContext = new ActivityContext(
+            ActivityTraceId.CreateFromString(job.TraceId),
+            ActivitySpanId.CreateFromString(job.ParentSpanId),
+            ActivityTraceFlags.Recorded,
+            isRemote: true);
 
-        using var activity = new Activity(&quot;InvoiceJob&quot;);
-        activity.SetParentId(parentTrace, parentSpan, ActivityTraceFlags.Recorded);
-        activity.Start();
+        using var activity = Log.Logger.StartActivity(
+            ActivityKind.Consumer,
+            parentContext,
+            LogEventLevel.Information,
+            &quot;Send invoice {InvoiceId}&quot;,
+            job.InvoiceId);
+        activity.AddProperty(&quot;TenantId&quot;, job.TenantId);
+        activity.AddProperty(&quot;UserId&quot;, job.UserId);
+        activity.AddProperty(&quot;CorrelationId&quot;, job.CorrelationId);
 
         using (logger.BeginScope(new Dictionary&lt;string, object&gt;
         {
@@ -272,18 +286,20 @@ sealed class InvoiceWorker(InvoiceQueue queue, ILogger&lt;InvoiceWorker&gt; logg
             logger.LogInformation(&quot;Sending invoice {InvoiceId}&quot;, job.InvoiceId);
         }
 
-        queue.Completed.TrySetResult(activity.TraceId.ToString());
+        activity.Complete();
+        queue.Completed.TrySetResult(activity.Activity?.TraceId.ToString() ?? job.TraceId);
     }
 }</code></pre>
 </doc-codeblock></div>
 <div id="flowing-the-ids-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=13c6b35c6215147659f94983ade486f3 Sending invoice inv_9 {&quot;TenantId&quot;: &quot;ten_acme&quot;, &quot;UserId&quot;: &quot;user_ada&quot;, &quot;CorrelationId&quot;: &quot;corr_9&quot;}
+<pre translate="no" class="language-none"><code v-pre class="language-none">[INF] trace=525658cbf10d096f2488b6ad03ffc43e Sending invoice inv_9 {&quot;SourceContext&quot;: &quot;InvoiceWorker&quot;, &quot;TenantId&quot;: &quot;ten_acme&quot;, &quot;UserId&quot;: &quot;user_ada&quot;, &quot;CorrelationId&quot;: &quot;corr_9&quot;}
+[INF] trace=525658cbf10d096f2488b6ad03ffc43e Send invoice inv_9 {&quot;TenantId&quot;: &quot;ten_acme&quot;, &quot;UserId&quot;: &quot;user_ada&quot;, &quot;CorrelationId&quot;: &quot;corr_9&quot;, &quot;SpanStartTimestamp&quot;: &quot;2026-12-27T14:30:18.3512221Z&quot;, &quot;ParentSpanId&quot;: &quot;d34b54f69b1ac228&quot;, &quot;SpanKind&quot;: &quot;Consumer&quot;}
 workers sample passed</code></pre>
 </doc-codeblock></div>
 <p>The same hand-off is inside the <a href="../everything/">combined sample</a>, where paying an invoice returns the request trace and the worker trace as the same value.</p>
 <h2 id="what-not-to-log-and-what-to-sample">What not to log, and what to sample</h2>
 <p>An export that logs every row at Information will cost more to store than the export is worth, and it will crowd out the warning you actually need. Log the count, the tenant, and the failures. A row that is skipped because it has no tenant is a Warning and is always kept.</p>
-<p>Sampling applies to the high-volume Information source only. The filter in the <a href="../testing/">testing</a> sample keeps one Information event in ten from <code translate="no" v-pre>Billing.HotPath</code> and keeps every Warning. Trace sampling, which decides whether a whole trace is exported, is a separate decision and lives with <a href="../../12-monitoring-operations/overview/#opentelemetry">OpenTelemetry</a>.</p>
+<p>Sampling applies to the high-volume Information source only. The filter in the <a href="../testing/">testing</a> sample keeps one Information event in ten from <code translate="no" v-pre>Billing.HotPath</code> and keeps every Warning. Trace sampling, which decides whether a whole trace is kept, is a separate decision: <code translate="no" v-pre>Sample.OneTraceIn()</code> and <code translate="no" v-pre>Sample.Using()</code> on SerilogTracing&#x27;s <code translate="no" v-pre>ActivityListenerConfiguration</code> cover spans written through Serilog, and the <a href="../tracing/#sinks-levels-and-sampling">tracing page</a> covers how it interacts with incoming <code translate="no" v-pre>traceparent</code> and with logs. OpenTelemetry sampling is described with <a href="../../12-monitoring-operations/overview/#opentelemetry">OpenTelemetry</a>.</p>
 <p><code translate="no" v-pre>IsEnabled</code> guards work that is expensive before the logger ever sees it. <code translate="no" v-pre>[LoggerMessage]</code> already skips the write when the level is off. The async sink on the <a href="../sinks/">sinks</a> page keeps a slow collector off the request thread, and its drop-on-full behavior is preferable to a buffer that grows without a limit.</p>
 <h2 id="related-topics">Related Topics</h2>
 <ul>
@@ -302,7 +318,7 @@ workers sample passed</code></pre>
             <div class="card-compact-header">
                 <span class="card-compact-title">Combined sample</span>
             </div>
-            <p class="card-compact-description">The billing API's logging pipeline in one file, from the bootstrap logger through the worker that continues the request's trace.</p>
+            <p class="card-compact-description">The billing API's logging and tracing pipeline in one file, from the bootstrap logger through the worker that continues the request's trace with a SerilogTracing span.</p>
         </div>
     </a>
 </div>
@@ -333,6 +349,16 @@ workers sample passed</code></pre>
                 <span class="card-compact-title">Production checklist</span>
             </div>
             <p class="card-compact-description">Walk this list against the billing API before a deploy. Each item is implemented on the page linked beside it.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/building-a-saas/logging/tracing/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">SerilogTracing</span>
+            </div>
+            <p class="card-compact-description">A request line tells you what happened. A trace tells you where the time went. SerilogTracing writes .NET Activity spans through the same Serilog pipeline and sinks as the rest of the billing API, so a log line and the request that produced it carry the same trace id.</p>
         </div>
     </a>
 </div>
