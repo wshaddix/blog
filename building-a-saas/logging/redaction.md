@@ -233,7 +233,7 @@ Application redaction does not make HTTP request and response logging safe by de
 
 ## Verify that secrets never reach the sink
 
-The [complete runnable sample](logging-redaction.cs) uses a collecting sink as an in-memory test destination. It logs four fake secrets, each protected by a different mechanism:
+The [complete runnable sample](https://github.com/wshaddix/blog/blob/main/building-a-saas/logging/logging-redaction.cs) uses a collecting sink as an in-memory test destination. It logs four fake secrets, each protected by a different mechanism:
 
 | Event | Protection | Expected result |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851701380683">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../resources/css/retype.css?v=4.6.0.851701380683" rel="stylesheet">
+    <link href="../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851701380683" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../resources/js/prism.js?v=4.6.0.851706738557" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -294,7 +294,7 @@ sealed class CollectingSink(List&lt;LogEvent&gt; events) : ILogEventSink
 testing sample passed with 5 stored events</code></pre>
 </doc-codeblock></div>
 <h2 id="testing-spans">Testing spans</h2>
-<p>The same collecting sink tests tracing. A span is a stored event whose <code translate="no" v-pre>Properties</code> contain <code translate="no" v-pre>SpanStartTimestamp</code>; the event&#x27;s <code translate="no" v-pre>TraceId</code> and <code translate="no" v-pre>SpanId</code> are the trace and span ids, and <code translate="no" v-pre>Properties[&quot;ParentSpanId&quot;]</code> links it to its parent. <a href="../tracing-basics.cs">tracing-basics.cs</a> asserts that a manual <code translate="no" v-pre>StartActivity</code> span, a custom <code translate="no" v-pre>ActivitySource</code> span, and a nested logger span form one chain and carry their tags. <a href="../tracing-aspnet.cs">tracing-aspnet.cs</a> asserts incoming <code translate="no" v-pre>traceparent</code> behaviour, the health filter, the 500 error span, and tenant tags on the request span. Both run as single-file programs and fail with an exception if a link or property is missing.</p>
+<p>The same collecting sink tests tracing. A span is a stored event whose <code translate="no" v-pre>Properties</code> contain <code translate="no" v-pre>SpanStartTimestamp</code>; the event&#x27;s <code translate="no" v-pre>TraceId</code> and <code translate="no" v-pre>SpanId</code> are the trace and span ids, and <code translate="no" v-pre>Properties[&quot;ParentSpanId&quot;]</code> links it to its parent. <a href="https://github.com/wshaddix/blog/blob/main/building-a-saas/logging/tracing-basics.cs" class="outbound" target="_blank"><span>tracing-basics.cs</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> asserts that a manual <code translate="no" v-pre>StartActivity</code> span, a custom <code translate="no" v-pre>ActivitySource</code> span, and a nested logger span form one chain and carry their tags. <a href="https://github.com/wshaddix/blog/blob/main/building-a-saas/logging/tracing-aspnet.cs" class="outbound" target="_blank"><span>tracing-aspnet.cs</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> asserts incoming <code translate="no" v-pre>traceparent</code> behaviour, the health filter, the 500 error span, and tenant tags on the request span. Both run as single-file programs and fail with an exception if a link or property is missing.</p>
 <p>With SerilogTracing, a sampling check also proves that a suppressed trace still records the ordinary log event with its ids while omitting the span. The <a href="../tracing/#sinks-levels-and-sampling">tracing page</a> covers <code translate="no" v-pre>Sample.OneTraceIn()</code> and <code translate="no" v-pre>PostSamplingFilter</code>.</p>
 <h2 id="related-topics">Related Topics</h2>
 <ul>

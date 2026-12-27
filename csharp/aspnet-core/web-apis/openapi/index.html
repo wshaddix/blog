@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851701380683">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851706738557">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -40,12 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../../resources/css/retype.css?v=4.6.0.851701380683" rel="stylesheet">
+    <link href="../../../../resources/css/retype.css?v=4.6.0.851706738557" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../../../resources/js/prism.js?v=4.6.0.851701380683" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851706738557" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../../resources/js/prism.js?v=4.6.0.851706738557" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -504,10 +504,229 @@ sealed class StaticTokenProvider(string token) : IAccessTokenProvider
 </doc-codeblock></div>
 <p>or pass <code translate="no" v-pre>--openapi-version OpenApi3_1</code> to build-time generation. Do not downgrade only because the version number looks new; test the generated client against the 3.2 document first.</p>
 <h2 id="code-example">Code example</h2>
-<p>The complete runnable sample is <a href="../openapi.cs">openapi.cs</a>. Run <code translate="no" v-pre>dotnet run openapi.cs</code>; it starts on an ephemeral port, fetches <code translate="no" v-pre>/openapi/v1.json</code>, checks the document is 3.2.0, checks the title, operation ids, response schema, security scheme, and required <code translate="no" v-pre>Bearer</code> requirement, then writes <code translate="no" v-pre>billing-api.openapi.json</code> for the Kiota command above. It prints:</p>
+<p>The complete runnable sample is below and in the repository as <a href="https://github.com/wshaddix/blog/blob/main/csharp/aspnet-core/web-apis/openapi.cs" class="outbound" target="_blank"><span>openapi.cs</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a>. Run <code translate="no" v-pre>dotnet run openapi.cs</code>; it starts on an ephemeral port, fetches <code translate="no" v-pre>/openapi/v1.json</code>, checks the document is 3.2.0, checks the title, operation ids, response schema, security scheme, and required <code translate="no" v-pre>Bearer</code> requirement, then writes <code translate="no" v-pre>billing-api.openapi.json</code> for the Kiota command above. It prints:</p>
 <div id="code-example-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-none"><code v-pre class="language-none">openapi sample passed: 3.2.0 with 2 paths
 wrote billing-api.openapi.json</code></pre>
+</doc-codeblock></div>
+<div id="code-example-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">#:sdk Microsoft.NET.Sdk.Web
+#:package Microsoft.AspNetCore.OpenApi@11.0.1
+#:package System.Text.Json@11.0.1
+
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.OpenApi;
+
+// OpenAPI 3.2 document generation with metadata and a security scheme for client generation.
+// Save as openapi.cs and run: dotnet run openapi.cs
+// The sample writes billing-api.openapi.json, which can be passed to a client generator.
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls(&quot;http://127.0.0.1:0&quot;);
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Services.ConfigureHttpJsonOptions(options =&gt;
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, BillingJsonContext.Default));
+builder.Services.AddSingleton&lt;IProductStore, InMemoryProductStore&gt;();
+// Authorization metadata only, so the document shows the Bearer requirement.
+// See minimal-apis.cs for the matching JWT validation setup.
+builder.Services.AddAuthorization(options =&gt;
+{
+    options.AddPolicy(&quot;CanEditProducts&quot;, policy =&gt; policy.RequireAuthenticatedUser());
+});
+
+builder.Services.AddOpenApi(options =&gt;
+{
+    // .NET 11 defaults to OpenAPI 3.2; set the version explicitly when the contract requires it.
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2;
+
+    options.AddDocumentTransformer((document, context, cancellationToken) =&gt;
+    {
+        document.Info = new OpenApiInfo
+        {
+            Title = &quot;Billing API&quot;,
+            Version = &quot;1.0.0&quot;,
+            Description = &quot;Products and billing endpoints used by generated clients.&quot;
+        };
+        document.Servers = [new OpenApiServer { Url = &quot;https://api.example.com&quot;, Description = &quot;Production&quot; }];
+
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary&lt;string, IOpenApiSecurityScheme&gt;();
+        document.Components.SecuritySchemes[&quot;Bearer&quot;] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = &quot;bearer&quot;,
+            BearerFormat = &quot;JWT&quot;,
+            Description = &quot;Paste the JWT from POST /auth/login.&quot;
+        };
+        return Task.CompletedTask;
+    });
+
+    options.AddOperationTransformer((operation, context, cancellationToken) =&gt;
+    {
+        var requiresAuth = context.Description.ActionDescriptor.EndpointMetadata.OfType&lt;IAuthorizeData&gt;().Any();
+        if (requiresAuth)
+        {
+            operation.Security =
+            [
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference(&quot;Bearer&quot;, context.Document)] = []
+                }
+            ];
+        }
+        return Task.CompletedTask;
+    });
+});
+
+var app = builder.Build();
+app.MapOpenApi();
+
+var products = app.MapGroup(&quot;/api/products&quot;)
+    .WithTags(&quot;Products&quot;)
+    .WithDescription(&quot;Read and change products.&quot;);
+
+products.MapGet(&quot;&quot;, (IProductStore store, string? category, int page = 1, int pageSize = 20) =&gt;
+{
+    var items = store.List(category)
+        .Skip((Math.Max(page, 1) - 1) * pageSize)
+        .Take(Math.Clamp(pageSize, 1, 100))
+        .ToArray();
+    return TypedResults.Ok(items);
+})
+.WithName(&quot;ListProducts&quot;)
+.WithSummary(&quot;List products&quot;)
+.WithDescription(&quot;Returns products, optionally filtered by category.&quot;)
+.Produces&lt;Product[]&gt;(200)
+.ProducesValidationProblem(400);
+
+products.MapGet(&quot;/{id:int}&quot;, (int id, IProductStore store) =&gt;
+    store.Find(id) is { } product
+        ? Results.Ok(product)
+        : Results.Problem(statusCode: 404, title: &quot;Product not found.&quot;))
+.WithName(&quot;GetProduct&quot;)
+.WithSummary(&quot;Get one product&quot;)
+.WithDescription(&quot;Returns one product by id.&quot;)
+.Produces&lt;Product&gt;(200)
+.ProducesProblem(404);
+
+products.MapPost(&quot;&quot;, (CreateProductRequest request, IProductStore store) =&gt;
+{
+    var product = store.Add(request);
+    return TypedResults.Created($&quot;/api/products/{product.Id}&quot;, product);
+})
+.WithName(&quot;CreateProduct&quot;)
+.WithSummary(&quot;Create a product&quot;)
+.WithDescription(&quot;Creates a product and returns it with its generated id.&quot;)
+.Accepts&lt;CreateProductRequest&gt;(&quot;application/json&quot;)
+.Produces&lt;Product&gt;(201)
+.ProducesValidationProblem(400)
+.RequireAuthorization(&quot;CanEditProducts&quot;);
+
+products.MapDelete(&quot;/{id:int}&quot;, (int id, IProductStore store) =&gt;
+    store.Remove(id) ? Results.NoContent() : Results.Problem(statusCode: 404, title: &quot;Product not found.&quot;))
+.WithName(&quot;DeleteProduct&quot;)
+.WithSummary(&quot;Delete a product&quot;)
+.WithDescription(&quot;Deletes a product by id.&quot;)
+.Produces(204)
+.ProducesProblem(404)
+.RequireAuthorization(&quot;CanEditProducts&quot;);
+
+await app.StartAsync();
+var address = app.Services.GetRequiredService&lt;IServer&gt;()
+    .Features.Get&lt;IServerAddressesFeature&gt;()!.Addresses.Single();
+using var http = new HttpClient { BaseAddress = new Uri(address) };
+
+var documentJson = await http.GetStringAsync(&quot;/openapi/v1.json&quot;);
+await app.StopAsync();
+
+await File.WriteAllTextAsync(&quot;billing-api.openapi.json&quot;, documentJson);
+
+using var document = JsonDocument.Parse(documentJson);
+var root = document.RootElement;
+if (root.GetProperty(&quot;openapi&quot;).GetString() != &quot;3.2.0&quot;)
+    throw new InvalidOperationException(&quot;The document is not OpenAPI 3.2.0.&quot;);
+
+if (root.GetProperty(&quot;info&quot;).GetProperty(&quot;title&quot;).GetString() != &quot;Billing API&quot;)
+    throw new InvalidOperationException(&quot;The document title transformer did not run.&quot;);
+
+var productsPath = root.GetProperty(&quot;paths&quot;).GetProperty(&quot;/api/products&quot;);
+var listOperation = productsPath.GetProperty(&quot;get&quot;);
+if (listOperation.GetProperty(&quot;operationId&quot;).GetString() != &quot;ListProducts&quot;)
+    throw new InvalidOperationException(&quot;WithName did not set the operationId.&quot;);
+if (listOperation.GetProperty(&quot;summary&quot;).GetString() != &quot;List products&quot;)
+    throw new InvalidOperationException(&quot;WithSummary did not set the summary.&quot;);
+if (!listOperation.GetProperty(&quot;responses&quot;).GetProperty(&quot;200&quot;).GetProperty(&quot;content&quot;)
+        .TryGetProperty(&quot;application/json&quot;, out _))
+    throw new InvalidOperationException(&quot;Produces&lt;T&gt;(200) did not describe the response body.&quot;);
+
+var createOperation = productsPath.GetProperty(&quot;post&quot;);
+if (!createOperation.TryGetProperty(&quot;security&quot;, out var security) ||
+    !security[0].TryGetProperty(&quot;Bearer&quot;, out _))
+    throw new InvalidOperationException(&quot;The security requirement was not added to a protected operation.&quot;);
+
+if (!root.GetProperty(&quot;components&quot;).GetProperty(&quot;securitySchemes&quot;).TryGetProperty(&quot;Bearer&quot;, out _))
+    throw new InvalidOperationException(&quot;The Bearer security scheme was not added.&quot;);
+
+if (!root.GetProperty(&quot;components&quot;).GetProperty(&quot;schemas&quot;).TryGetProperty(&quot;CreateProductRequest&quot;, out var createSchema))
+    throw new InvalidOperationException(&quot;CreateProductRequest was not added to the schema components.&quot;);
+
+Console.WriteLine($&quot;openapi sample passed: {root.GetProperty(&quot;openapi&quot;)} with {root.GetProperty(&quot;paths&quot;).EnumerateObject().Count()} paths&quot;);
+Console.WriteLine(&quot;wrote billing-api.openapi.json&quot;);
+
+sealed class CreateProductRequest
+{
+    public required string Name { get; init; }
+    public required decimal Price { get; init; }
+    public required string Category { get; init; }
+}
+
+sealed record Product(int Id, string Name, decimal Price, string Category);
+
+interface IProductStore
+{
+    IReadOnlyList&lt;Product&gt; List(string? category);
+    Product? Find(int id);
+    Product Add(CreateProductRequest request);
+    bool Remove(int id);
+}
+
+sealed class InMemoryProductStore : IProductStore
+{
+    private readonly List&lt;Product&gt; _products = [new Product(1, &quot;Widget&quot;, 10m, &quot;widgets&quot;)];
+    private int _nextId = 2;
+
+    public IReadOnlyList&lt;Product&gt; List(string? category) =&gt;
+        string.IsNullOrWhiteSpace(category)
+            ? _products
+            : [.. _products.Where(p =&gt; p.Category.Equals(category, StringComparison.OrdinalIgnoreCase))];
+
+    public Product? Find(int id) =&gt; _products.FirstOrDefault(p =&gt; p.Id == id);
+
+    public Product Add(CreateProductRequest request)
+    {
+        var product = new Product(_nextId++, request.Name, request.Price, request.Category);
+        _products.Add(product);
+        return product;
+    }
+
+    public bool Remove(int id)
+    {
+        var product = Find(id);
+        return product is not null &amp;&amp; _products.Remove(product);
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(Product))]
+[JsonSerializable(typeof(Product[]))]
+[JsonSerializable(typeof(CreateProductRequest))]
+[JsonSerializable(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails))]
+[JsonSerializable(typeof(Microsoft.AspNetCore.Http.HttpValidationProblemDetails))]
+internal partial class BillingJsonContext : JsonSerializerContext;</code></pre>
 </doc-codeblock></div>
 <h2 id="related">Related</h2>
 <ul>
