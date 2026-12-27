@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851701380683">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>OpenAPI</title>
     <meta name="title" content="OpenAPI">
-    <meta name="description" content="OpenAPI is the contract. Swagger UI is one way to read it.">
+    <meta name="description" content="OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/aspnet-core/web-apis/openapi/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/aspnet-core/web-apis/openapi/">
     <meta property="og:title" content="OpenAPI">
-    <meta property="og:description" content="OpenAPI is the contract. Swagger UI is one way to read it.">
+    <meta property="og:description" content="OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/aspnet-core/web-apis/openapi/">
     <meta name="twitter:title" content="OpenAPI">
-    <meta name="twitter:description" content="OpenAPI is the contract. Swagger UI is one way to read it.">
+    <meta name="twitter:description" content="OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
+    <link href="../../../../resources/css/retype.css?v=4.6.0.851701380683" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../../resources/js/prism.js?v=4.6.0.851701380683" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,23 +167,355 @@
 
                 <!-- Page content  -->
 <h1 id="openapi">OpenAPI</h1>
-<p>OpenAPI is the contract. Swagger UI is one way to read it.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
+<p>OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.</p>
 <h2 id="the-document">The document</h2>
-<p>Generate OpenAPI from the endpoints.</p>
-<h2 id="metadata">Metadata</h2>
-<p>Summaries, response types, and status codes.</p>
-<h2 id="swagger-ui">Swagger UI</h2>
-<p>A development-only browser for the document.</p>
-<h2 id="scalar">Scalar</h2>
-<!-- TODO: Another UI over the same OpenAPI document -->
-<h2 id="clients">Clients</h2>
-<p>What a generated client will get wrong if the document is incomplete.</p>
+<p>Add the <code translate="no" v-pre>Microsoft.AspNetCore.OpenApi</code> package and register OpenAPI services on the builder. <code translate="no" v-pre>MapOpenApi()</code> exposes the generated document as a route handler.</p>
+<div id="the-document-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.OpenApi;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.Run();</code></pre>
+</doc-codeblock></div>
+<p>The default document is named <code translate="no" v-pre>v1</code> and is served at <code translate="no" v-pre>/openapi/v1.json</code>. Use <code translate="no" v-pre>/openapi/{documentName}.yaml</code> in <code translate="no" v-pre>MapOpenApi</code> for YAML.</p>
+<p>In .NET 11, the generated document defaults to <strong>OpenAPI 3.2</strong>. Set the version explicitly when you want to be clear about the contract or when a downstream tool only reads an earlier version:</p>
+<div id="the-document-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddOpenApi(options =&gt;
+{
+    options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_2;
+    // Use OpenApi3_1 when a generator or gateway does not read 3.2 yet.
+    // options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_1;
+});</code></pre>
+</doc-codeblock></div>
+<p>OpenAPI 3.2 adds operations for <code translate="no" v-pre>QUERY</code> and custom HTTP methods, so <code translate="no" v-pre>MapMethods(&quot;/search&quot;, [&quot;QUERY&quot;], ...)</code> appears as a <code translate="no" v-pre>query</code> operation in 3.2 instead of a vendor extension. A generator that only understands 3.0 or 3.1 will not see those operations; generate 3.1 if you depend on one of those tools.</p>
+<p><code translate="no" v-pre>MapOpenApi()</code> does not add authorization by default. It is an endpoint, so guard it like any other when the document should not be public:</p>
+<div id="the-document-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">app.MapOpenApi().RequireAuthorization(&quot;ApiTesterPolicy&quot;);</code></pre>
+</doc-codeblock></div>
+<p>If you want to cache the generated document, add output caching and call <code translate="no" v-pre>.CacheOutput()</code> on the <code translate="no" v-pre>MapOpenApi()</code> endpoint. The document is regenerated on every request by default so transformers can use current application state.</p>
+<h2 id="metadata-for-client-generation">Metadata for client generation</h2>
+<p>The generator can only produce a useful client from the metadata the endpoint exposes. The common metadata methods are in <code translate="no" v-pre>Microsoft.AspNetCore.Http</code> and <code translate="no" v-pre>Microsoft.AspNetCore.Builder</code> and work on both endpoints and route groups:</p>
+<retype-table copy-text="| Method | Effect in the document |
+| --- | --- |
+| `.WithName(&quot;GetProduct&quot;)` | Sets `operationId`; the name must be globally unique and case-sensitive |
+| `.WithSummary(&quot;Get one product&quot;)` | Sets the operation summary |
+| `.WithDescription(&quot;...&quot;)` | Sets the operation description |
+| `.WithTags(&quot;Products&quot;)` | Groups operations in the client and UI |
+| `.Accepts&lt;T&gt;(&quot;application/json&quot;)` | Declares the request body media type and schema |
+| `.Produces&lt;T&gt;(201)` | Declares a response status code and body schema |
+| `.ProducesProblem(404)` | Declares a Problem Details response |
+| `.ProducesValidationProblem(400)` | Declares a `400` response with `HttpValidationProblemDetails` |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Method</th>
+<th>Effect in the document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>.WithName(&quot;GetProduct&quot;)</code></td>
+<td>Sets <code translate="no" v-pre>operationId</code>; the name must be globally unique and case-sensitive</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.WithSummary(&quot;Get one product&quot;)</code></td>
+<td>Sets the operation summary</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.WithDescription(&quot;...&quot;)</code></td>
+<td>Sets the operation description</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.WithTags(&quot;Products&quot;)</code></td>
+<td>Groups operations in the client and UI</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.Accepts&lt;T&gt;(&quot;application/json&quot;)</code></td>
+<td>Declares the request body media type and schema</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.Produces&lt;T&gt;(201)</code></td>
+<td>Declares a response status code and body schema</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.ProducesProblem(404)</code></td>
+<td>Declares a Problem Details response</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>.ProducesValidationProblem(400)</code></td>
+<td>Declares a <code translate="no" v-pre>400</code> response with <code translate="no" v-pre>HttpValidationProblemDetails</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>An endpoint that returns an untyped <code translate="no" v-pre>IResult</code> without <code translate="no" v-pre>.Produces&lt;T&gt;</code> gives the generator no response schema. It then returns <code translate="no" v-pre>object</code>, <code translate="no" v-pre>void</code>, or an untyped response, and the caller loses the compile-time contract. The same is true for a request body without <code translate="no" v-pre>.Accepts&lt;T&gt;</code> or a handler parameter type the analyzer cannot see. Prefer <code translate="no" v-pre>TypedResults</code> for inference and add the explicit metadata where the response shape matters to a client.</p>
+<div id="metadata-for-client-generation-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var products = app.MapGroup(&quot;/api/products&quot;)
+    .WithTags(&quot;Products&quot;)
+    .WithDescription(&quot;Read and change products.&quot;);
+
+products.MapGet(&quot;&quot;, (IProductStore store, string? category, int page = 1, int pageSize = 20) =&gt;
+{
+    var items = store.List(category)
+        .Skip((Math.Max(page, 1) - 1) * pageSize)
+        .Take(Math.Clamp(pageSize, 1, 100))
+        .ToArray();
+    return TypedResults.Ok(items);
+})
+.WithName(&quot;ListProducts&quot;)
+.WithSummary(&quot;List products&quot;)
+.WithDescription(&quot;Returns products, optionally filtered by category.&quot;)
+.Produces&lt;Product[]&gt;(200)
+.ProducesValidationProblem(400);
+
+products.MapPost(&quot;&quot;, (CreateProductRequest request, IProductStore store) =&gt;
+{
+    var product = store.Add(request);
+    return TypedResults.Created($&quot;/api/products/{product.Id}&quot;, product);
+})
+.WithName(&quot;CreateProduct&quot;)
+.WithSummary(&quot;Create a product&quot;)
+.Accepts&lt;CreateProductRequest&gt;(&quot;application/json&quot;)
+.Produces&lt;Product&gt;(201)
+.ProducesValidationProblem(400);</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WithName</code> becomes the OpenAPI <code translate="no" v-pre>operationId</code>. Generators that name methods from it produce stable method names; without one, the name comes from the HTTP method and route and changes when the route changes. <code translate="no" v-pre>WithTags</code> controls the grouping in a generated client&#x27;s namespaces or classes. <code translate="no" v-pre>.Produces&lt;T&gt;(status)</code> and <code translate="no" v-pre>.ProducesProblem(status)</code> give the generator a concrete return or error type for each status code. In the generated Kiota client from the sample below, the <code translate="no" v-pre>Product</code> response is a <code translate="no" v-pre>Product</code>, the <code translate="no" v-pre>CreateProductRequest</code> body is a typed request object, and the <code translate="no" v-pre>400</code> response maps to <code translate="no" v-pre>HttpValidationProblemDetails</code>.</p>
+<p>For JSON schemas, use <code translate="no" v-pre>required</code> on request properties and nullable types for optional values. Non-nullable values on a <code translate="no" v-pre>required</code> property are marked as required in the schema, so the generated model knows which fields it must send. The sample uses a <code translate="no" v-pre>record</code> with <code translate="no" v-pre>required</code> properties for exactly this reason.</p>
+<div id="metadata-for-client-generation-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">sealed class CreateProductRequest
+{
+    public required string Name { get; init; }
+    public required decimal Price { get; init; }
+    public required string Category { get; init; }
+}</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>[JsonPropertyName]</code> changes the wire name, and <code translate="no" v-pre>[JsonIgnore]</code> removes a property from the schema. With <code translate="no" v-pre>AddValidation()</code>, DataAnnotations attributes also appear as JSON Schema constraints such as <code translate="no" v-pre>required</code>, <code translate="no" v-pre>minLength</code>, and <code translate="no" v-pre>maximum</code>. Keep the client contract in mind: a property that is nullable in the schema is generated as nullable in the client, even if your handler treats it as required.</p>
+<h3 id="document-and-operation-transformers">Document and operation transformers</h3>
+<p>Transformers add information that endpoint metadata cannot express. A document transformer sets the API info, servers, and security schemes. An operation transformer can add a security requirement only to operations that require authorization.</p>
+<div id="document-and-operation-transformers-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authorization;
+using Microsoft.OpenApi;
+
+builder.Services.AddOpenApi(options =&gt;
+{
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2;
+
+    options.AddDocumentTransformer((document, context, cancellationToken) =&gt;
+    {
+        document.Info = new OpenApiInfo
+        {
+            Title = &quot;Billing API&quot;,
+            Version = &quot;1.0.0&quot;,
+            Description = &quot;Products and billing endpoints used by generated clients.&quot;
+        };
+        document.Servers = [new OpenApiServer { Url = &quot;https://api.example.com&quot;, Description = &quot;Production&quot; }];
+
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary&lt;string, IOpenApiSecurityScheme&gt;();
+        document.Components.SecuritySchemes[&quot;Bearer&quot;] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = &quot;bearer&quot;,
+            BearerFormat = &quot;JWT&quot;,
+            Description = &quot;Paste the JWT from POST /auth/login.&quot;
+        };
+        return Task.CompletedTask;
+    });
+
+    options.AddOperationTransformer((operation, context, cancellationToken) =&gt;
+    {
+        var requiresAuth = context.Description.ActionDescriptor.EndpointMetadata
+            .OfType&lt;IAuthorizeData&gt;()
+            .Any();
+
+        if (requiresAuth)
+        {
+            operation.Security =
+            [
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference(&quot;Bearer&quot;, context.Document)] = []
+                }
+            ];
+        }
+
+        return Task.CompletedTask;
+    });
+});</code></pre>
+</doc-codeblock></div>
+<p>The <code translate="no" v-pre>Bearer</code> scheme in <code translate="no" v-pre>components.securitySchemes</code> is what makes an Authorize button appear in Scalar or Swagger UI and tells a client generator the auth shape. Adding the same <code translate="no" v-pre>Bearer</code> requirement to protected operations is what tells the generator which methods need that token. The sample uses <code translate="no" v-pre>IAuthorizeData</code> to find endpoints protected with <code translate="no" v-pre>.RequireAuthorization()</code> or <code translate="no" v-pre>[Authorize]</code>.</p>
+<p>A schema transformer can change one generated schema, for example adding an example or replacing a type mapping. Use it after the schema is created:</p>
+<div id="document-and-operation-transformers-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">options.AddSchemaTransformer((schema, context, cancellationToken) =&gt;
+{
+    if (context.JsonTypeInfo.Type == typeof(Product))
+        schema.Description = &quot;A product returned by the billing API.&quot;;
+    return Task.CompletedTask;
+});</code></pre>
+</doc-codeblock></div>
+<h3 id="multiple-documents">Multiple documents</h3>
+<p>Register a document per version or audience and select endpoints with <code translate="no" v-pre>WithGroupName</code> or a custom <code translate="no" v-pre>ShouldInclude</code> predicate:</p>
+<div id="multiple-documents-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddOpenApi(&quot;public&quot;);
+builder.Services.AddOpenApi(&quot;internal&quot;, options =&gt;
+{
+    options.ShouldInclude = description =&gt; true;
+});
+
+var publicApi = app.MapGroup(&quot;/api&quot;).WithGroupName(&quot;public&quot;);
+var internalApi = app.MapGroup(&quot;/internal&quot;).WithGroupName(&quot;internal&quot;);</code></pre>
+</doc-codeblock></div>
+<p>The default <code translate="no" v-pre>ShouldInclude</code> matches endpoints with no group name or with a group name equal to the document name. Endpoints without a group name appear in every document unless you supply a stricter predicate.</p>
+<h2 id="build-time-generation">Build-time generation</h2>
+<p>Generating at runtime is fine for browsing and for a client generation step that can reach the running app. To produce the document during <code translate="no" v-pre>dotnet build</code>, add <code translate="no" v-pre>Microsoft.Extensions.ApiDescription.Server</code> and set the output directory:</p>
+<div id="build-time-generation-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-markup"><code v-pre class="language-markup">&lt;Project Sdk=&quot;Microsoft.NET.Sdk.Web&quot;&gt;
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net11.0&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;OpenApiGenerateDocumentsOnBuild&gt;true&lt;/OpenApiGenerateDocumentsOnBuild&gt;
+    &lt;OpenApiDocumentsDirectory&gt;$(MSBuildProjectDirectory)&lt;/OpenApiDocumentsDirectory&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include=&quot;Microsoft.AspNetCore.OpenApi&quot; Version=&quot;11.0.1&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.Extensions.ApiDescription.Server&quot; Version=&quot;11.0.1&quot; /&gt;
+  &lt;/ItemGroup&gt;
+&lt;/Project&gt;</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>dotnet build</code> writes <code translate="no" v-pre>{ProjectName}.json</code> (or <code translate="no" v-pre>{ProjectName}_{DocumentName}.json</code> when there are multiple documents and the name is not <code translate="no" v-pre>v1</code>). Options go in <code translate="no" v-pre>OpenApiGenerateDocumentsOptions</code>:</p>
+<div id="build-time-generation-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-markup"><code v-pre class="language-markup">&lt;PropertyGroup&gt;
+  &lt;!-- Select the document or output name --&gt;
+  &lt;OpenApiGenerateDocumentsOptions&gt;--document-name v1 --file-name billing-api&lt;/OpenApiGenerateDocumentsOptions&gt;
+  &lt;!-- Downgrade the emitted document when a downstream generator needs 3.1 --&gt;
+  &lt;!-- &lt;OpenApiGenerateDocumentsOptions&gt;--openapi-version OpenApi3_1&lt;/OpenApiGenerateDocumentsOptions&gt; --&gt;
+  &lt;!-- Select the environment used while generating (new in .NET 11) --&gt;
+  &lt;OpenApiGenerationEnvironment&gt;Development&lt;/OpenApiGenerationEnvironment&gt;
+&lt;/PropertyGroup&gt;</code></pre>
+</doc-codeblock></div>
+<p>Build-time generation starts the app&#x27;s entry point with a mock server. Keep database registration or external connections behind an entry-assembly check when those services should not run during a build:</p>
+<div id="build-time-generation-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">if (Assembly.GetEntryAssembly()?.GetName().Name != &quot;GetDocument.Insider&quot;)
+{
+    builder.Services.AddDbContext&lt;BillingDb&gt;(...);
+}</code></pre>
+</doc-codeblock></div>
+<h2 id="swagger-ui-and-scalar">Swagger UI and Scalar</h2>
+<p>The built-in package generates the document only; it does not include a UI.</p>
+<p>Swagger UI is available through <code translate="no" v-pre>Swashbuckle.AspNetCore.SwaggerUi</code> 11.0.1:</p>
+<div id="swagger-ui-and-scalar-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Swashbuckle.AspNetCore.SwaggerUI;
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options =&gt; options.SwaggerEndpoint(&quot;/openapi/v1.json&quot;, &quot;v1&quot;));
+}</code></pre>
+</doc-codeblock></div>
+<p>Scalar is available through <code translate="no" v-pre>Scalar.AspNetCore</code> 3.6.0:</p>
+<div id="swagger-ui-and-scalar-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Scalar.AspNetCore;
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}</code></pre>
+</doc-codeblock></div>
+<p>Both should stay in Development or behind an authenticated internal route. The <code translate="no" v-pre>Bearer</code> security scheme added by the document transformer drives their Authorize button.</p>
+<h2 id="generating-a-client">Generating a client</h2>
+<p>The sample writes an OpenAPI 3.2 document to <code translate="no" v-pre>billing-api.openapi.json</code>. Kiota 1.40.0 generates a C# client from it. Install it as a local tool in the repository so the version is pinned with the source:</p>
+<div id="generating-a-client-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet new tool-manifest
+dotnet tool install Microsoft.OpenApi.Kiota --version 1.40.0
+dotnet kiota generate \
+  --language CSharp \
+  --openapi billing-api.openapi.json \
+  --class-name BillingClient \
+  --namespace-name Billing.Client \
+  --output Generated \
+  --clean-output \
+  --exclude-backward-compatible</code></pre>
+</doc-codeblock></div>
+<p>The generated project needs the Kiota runtime packages:</p>
+<div id="generating-a-client-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet add package Microsoft.Kiota.Bundle --version 2.2.0</code></pre>
+</doc-codeblock></div>
+<p>The client exposes the path groups as request builders. The generated methods take typed query parameters, request models, and map the documented <code translate="no" v-pre>400</code> response to <code translate="no" v-pre>HttpValidationProblemDetails</code>:</p>
+<div id="generating-a-client-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Billing.Client;
+using Billing.Client.Models;
+using Microsoft.Kiota.Abstractions.Authentication;
+using Microsoft.Kiota.Http.HttpClientLibrary;
+
+var adapter = new HttpClientRequestAdapter(new AnonymousAuthenticationProvider())
+{
+    BaseUrl = &quot;http://127.0.0.1:5000&quot;
+};
+var client = new BillingClient(adapter);
+
+var products = await client.Api.Products.GetAsync(config =&gt;
+{
+    config.QueryParameters.Category = &quot;widgets&quot;;
+    config.QueryParameters.Page = 1;
+    config.QueryParameters.PageSize = 20;
+});
+
+var created = await client.Api.Products.PostAsync(new CreateProductRequest
+{
+    Name = &quot;Gadget&quot;,
+    Price = 25,
+    Category = &quot;widgets&quot;
+});</code></pre>
+</doc-codeblock></div>
+<p>For endpoints protected by the <code translate="no" v-pre>Bearer</code> scheme, pass a token provider instead of the anonymous one:</p>
+<div id="generating-a-client-code-4" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var auth = new BaseBearerTokenAuthenticationProvider(new StaticTokenProvider(token));
+var adapter = new HttpClientRequestAdapter(auth) { BaseUrl = &quot;https://api.example.com&quot; };
+
+sealed class StaticTokenProvider(string token) : IAccessTokenProvider
+{
+    public AllowedHostsValidator AllowedHostsValidator { get; } = new();
+
+    public Task&lt;string&gt; GetAuthorizationTokenAsync(
+        Uri uri,
+        Dictionary&lt;string, object&gt;? additionalAuthenticationContext = null,
+        CancellationToken cancellationToken = default)
+        =&gt; Task.FromResult(token);
+}</code></pre>
+</doc-codeblock></div>
+<h3 id="openapi-32-and-client-generator-support">OpenAPI 3.2 and client generator support</h3>
+<p>Kiota 1.40.0 reads the 3.2 document generated by the sample. Support is not universal across generators: some tools still read only 3.1 or treat every <code translate="no" v-pre>3.x</code> document as 3.0, and a tool that ignores 3.2-specific fields can silently omit <code translate="no" v-pre>QUERY</code> or custom-method operations. Check the generator in your pipeline against the actual document. When a tool cannot read 3.2 yet, generate 3.1 for it:</p>
+<div id="openapi-32-and-client-generator-support-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddOpenApi(options =&gt;
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);</code></pre>
+</doc-codeblock></div>
+<p>or pass <code translate="no" v-pre>--openapi-version OpenApi3_1</code> to build-time generation. Do not downgrade only because the version number looks new; test the generated client against the 3.2 document first.</p>
 <h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
+<p>The complete runnable sample is <a href="../openapi.cs">openapi.cs</a>. Run <code translate="no" v-pre>dotnet run openapi.cs</code>; it starts on an ephemeral port, fetches <code translate="no" v-pre>/openapi/v1.json</code>, checks the document is 3.2.0, checks the title, operation ids, response schema, security scheme, and required <code translate="no" v-pre>Bearer</code> requirement, then writes <code translate="no" v-pre>billing-api.openapi.json</code> for the Kiota command above. It prints:</p>
+<div id="code-example-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">openapi sample passed: 3.2.0 with 2 paths
+wrote billing-api.openapi.json</code></pre>
+</doc-codeblock></div>
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="../minimal-apis-and-controllers/">Minimal APIs and controllers</a></li>
+<li><a href="../../authentication/overview/">Authentication</a></li>
+<li><a href="../../authorization/overview/">Authorization</a></li>
+<li><a href="../versioning/">Versioning</a></li>
+<li><a href="https://learn.microsoft.com/openapi/kiota/" class="outbound" target="_blank"><span>Kiota documentation</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a></li>
 </ul>
 <hr>
 <p><strong>Next:</strong> <a href="../cors/">CORS</a></p>
@@ -206,6 +539,16 @@
                 <span class="card-compact-title">Error Handling</span>
             </div>
             <p class="card-compact-description">One error shape for the whole API, so every client parses failures the same way.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/aspnet-core/web-apis/minimal-apis-and-controllers/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Minimal APIs and Controllers</span>
+            </div>
+            <p class="card-compact-description">ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a WebApplication; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other.</p>
         </div>
     </a>
 </div>
@@ -287,6 +630,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "OpenAPI", level: 4, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/aspnet-core/web-apis/openapi.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "OpenAPI", level: 4, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/aspnet-core/web-apis/openapi.md" }</script>
 </body>
 </html>

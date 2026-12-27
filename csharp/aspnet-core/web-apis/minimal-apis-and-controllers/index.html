@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851699025739">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851701380683">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -12,7 +12,7 @@
     <!-- Primary Meta Tags -->
     <title>Minimal APIs and Controllers</title>
     <meta name="title" content="Minimal APIs and Controllers">
-    <meta name="description" content="ASP.NET Core has two ways to declare an endpoint. Pick one per project and stay with it unless a feature forces the other.">
+    <meta name="description" content="ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a WebApplication; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://wshaddix.com/csharp/aspnet-core/web-apis/minimal-apis-and-controllers/">
@@ -22,7 +22,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://wshaddix.com/csharp/aspnet-core/web-apis/minimal-apis-and-controllers/">
     <meta property="og:title" content="Minimal APIs and Controllers">
-    <meta property="og:description" content="ASP.NET Core has two ways to declare an endpoint. Pick one per project and stay with it unless a feature forces the other.">
+    <meta property="og:description" content="ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a WebApplication; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other.">
     <meta property="og:site_name" content="Wes Shaddix">
     <meta property="og:locale" content="en_US">
 
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://wshaddix.com/csharp/aspnet-core/web-apis/minimal-apis-and-controllers/">
     <meta name="twitter:title" content="Minimal APIs and Controllers">
-    <meta name="twitter:description" content="ASP.NET Core has two ways to declare an endpoint. Pick one per project and stay with it unless a feature forces the other.">
+    <meta name="twitter:description" content="ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a WebApplication; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other.">
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" href="https://wshaddix.com/blog/feed.xml">
@@ -40,11 +40,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../../../resources/css/retype.css?v=4.6.0.851699025739" rel="stylesheet">
+    <link href="../../../../resources/css/retype.css?v=4.6.0.851701380683" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../../../resources/js/config.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851699025739" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../../../resources/js/lunr.js?v=4.6.0.851701380683" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../../../resources/js/prism.js?v=4.6.0.851701380683" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -166,21 +167,496 @@
 
                 <!-- Page content  -->
 <h1 id="minimal-apis-and-controllers">Minimal APIs and Controllers</h1>
-<p>ASP.NET Core has two ways to declare an endpoint. Pick one per project and stay with it unless a feature forces the other.</p>
-<p><em>This page is an outline. The sections will be filled in over time, including a C# sample where the topic has one.</em></p>
+<p>ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a <code translate="no" v-pre>WebApplication</code>; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other. New billing endpoints use Minimal APIs; controllers stay for existing MVC applications and for codebases that rely heavily on controller filters, model binders, or application parts.</p>
 <h2 id="minimal-apis">Minimal APIs</h2>
-<p>A route mapped on the builder. Filters and endpoint metadata.</p>
+<p>A minimal API starts with <code translate="no" v-pre>WebApplication.CreateBuilder(args)</code>. Register services on <code translate="no" v-pre>builder.Services</code>, build the app with <code translate="no" v-pre>builder.Build()</code>, map endpoints on <code translate="no" v-pre>app</code>, and call <code translate="no" v-pre>app.Run()</code>.</p>
+<div id="minimal-apis-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSingleton&lt;IProductStore, InMemoryProductStore&gt;();
+builder.Services.AddScoped&lt;PricingService&gt;();
+
+var app = builder.Build();
+
+app.MapGet(&quot;/&quot;, () =&gt; &quot;Hello World!&quot;);
+
+app.Run();</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WebApplication</code> adds the middleware pipeline for you: routing, authentication and authorization when their services are registered, and endpoint execution. It also adds the developer exception page in Development. Add middleware such as <code translate="no" v-pre>UseCors</code>, <code translate="no" v-pre>UseAuthentication</code>, and <code translate="no" v-pre>UseAuthorization</code> explicitly when the order matters. For example, CORS goes before authentication and authorization.</p>
+<h2 id="registering-services">Registering services</h2>
+<p><code translate="no" v-pre>builder.Services</code> is the dependency injection container. Register a service with one of three lifetimes:</p>
+<retype-table copy-text="| Lifetime | Registration | Use for |
+| --- | --- | --- |
+| Singleton | `AddSingleton&lt;T&gt;()` | Shared state, caches, a store used by every request |
+| Scoped | `AddScoped&lt;T&gt;()` | One instance per request, such as a request-scoped pricing or context service |
+| Transient | `AddTransient&lt;T&gt;()` | Lightweight service created on every resolution |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Lifetime</th>
+<th>Registration</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Singleton</td>
+<td><code translate="no" v-pre>AddSingleton&lt;T&gt;()</code></td>
+<td>Shared state, caches, a store used by every request</td>
+</tr>
+<tr>
+<td>Scoped</td>
+<td><code translate="no" v-pre>AddScoped&lt;T&gt;()</code></td>
+<td>One instance per request, such as a request-scoped pricing or context service</td>
+</tr>
+<tr>
+<td>Transient</td>
+<td><code translate="no" v-pre>AddTransient&lt;T&gt;()</code></td>
+<td>Lightweight service created on every resolution</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>A route handler can take a registered service as a parameter. The framework binds it from DI automatically:</p>
+<div id="registering-services-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddSingleton&lt;IProductStore, InMemoryProductStore&gt;();
+builder.Services.AddScoped&lt;PricingService&gt;();
+
+app.MapGet(&quot;/api/products/{id:int}&quot;, (int id, IProductStore store, PricingService pricing) =&gt;
+{
+    if (store.Find(id) is not { } product)
+        return Results.NotFound();
+
+    return Results.Ok(product with { Price = pricing.WithTax(product.Price) });
+});</code></pre>
+</doc-codeblock></div>
+<p>Use <code translate="no" v-pre>[FromServices]</code> when a parameter type could also bind from the body. Keyed services work the same way with <code translate="no" v-pre>AddKeyedSingleton</code> and <code translate="no" v-pre>[FromKeyedServices(&quot;small&quot;)]</code>:</p>
+<div id="registering-services-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddKeyedSingleton&lt;ICache, BigCache&gt;(&quot;big&quot;);
+builder.Services.AddKeyedSingleton&lt;ICache, SmallCache&gt;(&quot;small&quot;);
+
+app.MapGet(&quot;/big&quot;, ([FromKeyedServices(&quot;big&quot;)] ICache cache) =&gt; cache.Get(&quot;date&quot;));</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>builder.Configuration</code> reads <code translate="no" v-pre>appsettings.json</code>, environment variables, and the command line. <code translate="no" v-pre>builder.Logging</code> configures logging. <code translate="no" v-pre>builder.Environment</code> tells you whether the app is in Development or Production. If startup needs a scoped service before the server starts, create a scope with <code translate="no" v-pre>app.Services.CreateScope()</code>.</p>
+<h2 id="endpoints-and-parameter-binding">Endpoints and parameter binding</h2>
+<p>Map endpoints with <code translate="no" v-pre>MapGet</code>, <code translate="no" v-pre>MapPost</code>, <code translate="no" v-pre>MapPut</code>, <code translate="no" v-pre>MapPatch</code>, <code translate="no" v-pre>MapDelete</code>, or <code translate="no" v-pre>MapMethods</code> for any HTTP method. The handler is a delegate: a lambda, a local function, an instance method, or a static method.</p>
+<p>Binding sources are inferred from the HTTP method and the parameter type, or set explicitly with attributes:</p>
+<retype-table copy-text="| Source | Example |
+| --- | --- |
+| Route | `/api/products/{id:int}` with `int id` |
+| Query string | `string? category`, `int page = 1` |
+| Header | `[FromHeader(Name = &quot;X-Correlation-ID&quot;)] string? correlationId` |
+| JSON body | `CreateProductRequest request` on `POST` |
+| Form | `[FromForm] IFormFile file` |
+| DI service | `IProductStore store` |
+| Framework types | `HttpContext`, `HttpRequest`, `ClaimsPrincipal`, `CancellationToken` |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Source</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code translate="no" v-pre>/api/products/{id:int}</code> with <code translate="no" v-pre>int id</code></td>
+</tr>
+<tr>
+<td>Query string</td>
+<td><code translate="no" v-pre>string? category</code>, <code translate="no" v-pre>int page = 1</code></td>
+</tr>
+<tr>
+<td>Header</td>
+<td><code translate="no" v-pre>[FromHeader(Name = &quot;X-Correlation-ID&quot;)] string? correlationId</code></td>
+</tr>
+<tr>
+<td>JSON body</td>
+<td><code translate="no" v-pre>CreateProductRequest request</code> on <code translate="no" v-pre>POST</code></td>
+</tr>
+<tr>
+<td>Form</td>
+<td><code translate="no" v-pre>[FromForm] IFormFile file</code></td>
+</tr>
+<tr>
+<td>DI service</td>
+<td><code translate="no" v-pre>IProductStore store</code></td>
+</tr>
+<tr>
+<td>Framework types</td>
+<td><code translate="no" v-pre>HttpContext</code>, <code translate="no" v-pre>HttpRequest</code>, <code translate="no" v-pre>ClaimsPrincipal</code>, <code translate="no" v-pre>CancellationToken</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>Route constraints such as <code translate="no" v-pre>{id:int}</code> keep non-numeric paths from matching the endpoint. Parameters with defaults or nullable types are optional. For custom parsing, implement <code translate="no" v-pre>TryParse</code> or <code translate="no" v-pre>BindAsync</code> on the parameter type.</p>
+<p>Return a <code translate="no" v-pre>string</code> for <code translate="no" v-pre>text/plain</code>, an object for JSON, or a result object for control over the status code and headers. Prefer <code translate="no" v-pre>TypedResults</code> when the return type is known: it gives OpenAPI and tests the concrete result type.</p>
+<div id="endpoints-and-parameter-binding-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">products.MapGet(&quot;&quot;, (IProductStore store, string? category, int page = 1, int pageSize = 20) =&gt;
+{
+    var items = store.List(category)
+        .Skip((Math.Max(page, 1) - 1) * pageSize)
+        .Take(Math.Clamp(pageSize, 1, 100))
+        .ToArray();
+
+    return TypedResults.Ok(items);
+});
+
+products.MapPost(&quot;&quot;, (CreateProductRequest request, IProductStore store) =&gt;
+{
+    var product = store.Add(request.Name, request.Price, request.Category);
+    return TypedResults.Created($&quot;/api/products/{product.Id}&quot;, product);
+});</code></pre>
+</doc-codeblock></div>
+<p>A named endpoint has a unique, case-sensitive name. <code translate="no" v-pre>WithName</code> is also the OpenAPI operation id and how <code translate="no" v-pre>LinkGenerator</code> builds a URL without hard-coding the path:</p>
+<div id="endpoints-and-parameter-binding-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">app.MapGet(&quot;/api/products/{id:int}&quot;, GetProduct).WithName(&quot;GetProduct&quot;);</code></pre>
+</doc-codeblock></div>
+<h2 id="route-groups">Route groups</h2>
+<p><code translate="no" v-pre>MapGroup</code> gives a set of endpoints a common prefix and shared conventions. Tags, authorization, filters, and other metadata added to the group apply to every endpoint mapped on it.</p>
+<div id="route-groups-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var products = app.MapGroup(&quot;/api/products&quot;)
+    .WithTags(&quot;Products&quot;)
+    .WithDescription(&quot;Read and change products.&quot;);
+
+products.MapGet(&quot;&quot;, (IProductStore store) =&gt; TypedResults.Ok(store.List(null)));
+
+products.MapPost(&quot;&quot;, (CreateProductRequest request, IProductStore store) =&gt;
+{
+    var product = store.Add(request.Name, request.Price, request.Category);
+    return TypedResults.Created($&quot;/api/products/{product.Id}&quot;, product);
+}).RequireAuthorization(&quot;CanEditProducts&quot;);</code></pre>
+</doc-codeblock></div>
+<p>A group can carry an endpoint filter that runs around every handler in the group. The filter can inspect the request before calling <code translate="no" v-pre>next</code>, change the returned result, or add a response header:</p>
+<div id="route-groups-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var products = app.MapGroup(&quot;/api/products&quot;)
+    .WithTags(&quot;Products&quot;)
+    .AddEndpointFilter(async (context, next) =&gt;
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var result = await next(context);
+        context.HttpContext.Response.Headers[&quot;X-Elapsed-Ms&quot;] = stopwatch.ElapsedMilliseconds.ToString();
+        return result;
+    });</code></pre>
+</doc-codeblock></div>
+<p>Groups can be nested. A route parameter in an outer prefix is visible to handlers in an inner group. An empty prefix, <code translate="no" v-pre>MapGroup(&quot;&quot;)</code>, applies conventions to a set of endpoints without changing their routes.</p>
+<div id="route-groups-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var api = app.MapGroup(&quot;/api&quot;);
+var admin = api.MapGroup(&quot;/admin&quot;).RequireAuthorization(&quot;AdminOnly&quot;);
+admin.MapGet(&quot;/stats&quot;, (IProductStore store) =&gt; TypedResults.Ok(new StoreStats(store.Count())));</code></pre>
+</doc-codeblock></div>
+<p>For a larger API, put the group mapping in an extension method in its own file and call <code translate="no" v-pre>app.MapProductsApi()</code> from <code translate="no" v-pre>Program.cs</code>. The group itself is the <code translate="no" v-pre>RouteGroupBuilder</code> parameter.</p>
+<h2 id="authentication-and-authorization">Authentication and authorization</h2>
+<p>Authentication answers who the caller is. Authorization answers what that caller may do. Minimal APIs support the same ASP.NET Core authentication and authorization services and middleware as controllers.</p>
+<ul>
+<li><code translate="no" v-pre>IAuthenticationService</code>, used by the authentication middleware, runs the registered authentication handlers. An authentication scheme is the name that identifies a handler and its options. A handler validates a credential, such as a JWT bearer token, and produces the user&#x27;s claims.</li>
+<li><code translate="no" v-pre>IAuthorizationService</code>, used by the authorization middleware, checks requirements against those claims. Role-based and claim-based checks are both authorization requirements. Authorization handlers decide whether a user meets a requirement.</li>
+</ul>
+<p>The practical split is: register authentication to populate <code translate="no" v-pre>HttpContext.User</code>; register authorization policies and put them on endpoints with <code translate="no" v-pre>.RequireAuthorization</code> or <code translate="no" v-pre>[Authorize]</code>.</p>
+<h3 id="enable-authentication">Enable authentication</h3>
+<p>At minimum, register the authentication service. In a real app, register the scheme that validates the credential:</p>
+<div id="enable-authentication-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authentication.JwtBearer;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddAuthentication().AddJwtBearer();
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.MapGet(&quot;/&quot;, () =&gt; &quot;Hello World!&quot;);
+app.Run();</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>WebApplication</code> automatically adds <code translate="no" v-pre>UseAuthentication</code> and <code translate="no" v-pre>UseAuthorization</code> when it detects the authentication and authorization services, so the sample above needs no <code translate="no" v-pre>UseAuthentication()</code> call. Add the middleware explicitly when you need to control the order. CORS is the common example: it must run before authentication.</p>
+<div id="enable-authentication-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authentication.JwtBearer;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddCors();
+builder.Services.AddAuthentication().AddJwtBearer();
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet(&quot;/&quot;, () =&gt; &quot;Hello World!&quot;);
+app.Run();</code></pre>
+</doc-codeblock></div>
+<p>Authentication middleware authenticates the request, then authorization middleware evaluates endpoint policies. Calling them in the wrong order leaves <code translate="no" v-pre>HttpContext.User</code> anonymous when the policy runs.</p>
+<h3 id="authentication-with-a-jwt-bearer-token">Authentication with a JWT bearer token</h3>
+<p><code translate="no" v-pre>AddJwtBearer()</code> uses the default <code translate="no" v-pre>Bearer</code> scheme. Register explicit token validation parameters when you are not loading them from configuration; this is the self-contained setup used by the sample below:</p>
+<div id="authentication-with-a-jwt-bearer-token-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =&gt;
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = securityKey,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(5)
+        };
+    });
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();</code></pre>
+</doc-codeblock></div>
+<p>A login endpoint verifies the credentials and signs a token. In a real application, verify a password hash from ASP.NET Core Identity or your identity provider; the sample&#x27;s hard-coded users are only for the runnable example. Bind <code translate="no" v-pre>ClaimsPrincipal</code> to read the authenticated caller inside a handler:</p>
+<div id="authentication-with-a-jwt-bearer-token-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">app.MapPost(&quot;/auth/login&quot;, (LoginRequest request) =&gt;
+{
+    var user = VerifyUser(request); // returns null when invalid
+    if (user is null)
+        return Results.Unauthorized();
+
+    var token = CreateToken(user, securityKey, issuer, audience);
+    return Results.Ok(new TokenResponse(token));
+}).AllowAnonymous();
+
+app.MapGet(&quot;/auth/me&quot;, (ClaimsPrincipal user) =&gt;
+    TypedResults.Ok(new MeResponse(
+        user.Identity?.Name,
+        user.FindFirst(ClaimTypes.Role)?.Value,
+        user.FindFirst(&quot;permission&quot;)?.Value)))
+    .RequireAuthorization();</code></pre>
+</doc-codeblock></div>
+<p>The token in the sample carries <code translate="no" v-pre>sub</code>, <code translate="no" v-pre>name</code>, <code translate="no" v-pre>role</code>, and <code translate="no" v-pre>permission</code> claims. An unauthenticated request to a protected endpoint gets <strong>401 Unauthorized</strong>. An authenticated request that fails a policy gets <strong>403 Forbidden</strong>.</p>
+<h3 id="authentication-schemes-and-configuration">Authentication schemes and configuration</h3>
+<p>Minimal APIs can load JWT bearer and OpenID Connect options from <code translate="no" v-pre>appsettings.json</code> under <code translate="no" v-pre>Authentication:Schemes:{SchemeName}</code>. <code translate="no" v-pre>Authentication:DefaultScheme</code> selects the scheme used when an endpoint does not name one:</p>
+<div id="authentication-schemes-and-configuration-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-json"><code v-pre class="language-json">{
+  &quot;Authentication&quot;: {
+    &quot;DefaultScheme&quot;: &quot;LocalAuthIssuer&quot;,
+    &quot;Schemes&quot;: {
+      &quot;Bearer&quot;: {
+        &quot;ValidAudiences&quot;: [ &quot;https://localhost:7259&quot;, &quot;http://localhost:5259&quot; ],
+        &quot;ValidIssuer&quot;: &quot;dotnet-user-jwts&quot;
+      },
+      &quot;LocalAuthIssuer&quot;: {
+        &quot;ValidAudiences&quot;: [ &quot;https://localhost:7259&quot;, &quot;http://localhost:5259&quot; ],
+        &quot;ValidIssuer&quot;: &quot;local-auth&quot;
+      }
+    }
+  }
+}</code></pre>
+</doc-codeblock></div>
+<p>Register matching scheme names in code. The scheme name is the lookup key for configuration, policy schemes, and endpoint authorization:</p>
+<div id="authentication-schemes-and-configuration-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddAuthentication()
+    .AddJwtBearer()
+    .AddJwtBearer(&quot;LocalAuthIssuer&quot;);
+
+var app = builder.Build();</code></pre>
+</doc-codeblock></div>
+<p>A custom scheme name is only an internal name. <code translate="no" v-pre>JwtBearerHandler</code> still expects <code translate="no" v-pre>Authorization: Bearer &lt;token&gt;</code> on the wire, per RFC 6750. If a client sends a different header prefix, extract the token with <code translate="no" v-pre>JwtBearerEvents.OnMessageReceived</code>:</p>
+<div id="authentication-schemes-and-configuration-code-3" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">using Microsoft.AspNetCore.Authentication.JwtBearer;
+
+builder.Services
+    .AddAuthentication()
+    .AddJwtBearer(&quot;LocalAuthIssuer&quot;, options =&gt;
+    {
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =&gt;
+            {
+                var authHeader = context.Request.Headers.Authorization.ToString();
+                if (authHeader.StartsWith(&quot;LocalAuthIssuer &quot;, StringComparison.OrdinalIgnoreCase))
+                    context.Token = authHeader[&quot;LocalAuthIssuer &quot;.Length..].Trim();
+
+                return Task.CompletedTask;
+            }
+        };
+    });</code></pre>
+</doc-codeblock></div>
+<h3 id="authorization-policies">Authorization policies</h3>
+<p><code translate="no" v-pre>AddAuthorizationBuilder()</code> registers the authorization services and returns a builder for the policies. A policy can combine role and claim requirements; a request must satisfy all of them:</p>
+<div id="authorization-policies-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;admin_greetings&quot;, policy =&gt;
+        policy
+            .RequireRole(&quot;admin&quot;)
+            .RequireClaim(&quot;scope&quot;, &quot;greetings_api&quot;))
+    .AddPolicy(&quot;CanEditProducts&quot;, policy =&gt;
+        policy.RequireClaim(&quot;permission&quot;, &quot;products:write&quot;))
+    .AddPolicy(&quot;AdminOnly&quot;, policy =&gt;
+        policy.RequireRole(&quot;admin&quot;));
+
+app.MapGet(&quot;/hello&quot;, () =&gt; &quot;Hello world!&quot;)
+    .RequireAuthorization(&quot;admin_greetings&quot;);</code></pre>
+</doc-codeblock></div>
+<p>The equivalent <code translate="no" v-pre>AddAuthorization(options =&gt; options.AddPolicy(...))</code> form works when you are already configuring <code translate="no" v-pre>AuthorizationOptions</code>. Custom requirements use an <code translate="no" v-pre>IAuthorizationRequirement</code> and <code translate="no" v-pre>IAuthorizationHandler</code>; put the registration in the same section and apply the resulting policy by name.</p>
+<p>Then require a policy on one endpoint, on every endpoint in a group, or with the <code translate="no" v-pre>[Authorize]</code> attribute on a handler lambda:</p>
+<div id="authorization-policies-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">products.MapPost(&quot;&quot;, CreateProduct).RequireAuthorization(&quot;CanEditProducts&quot;);
+
+var admin = app.MapGroup(&quot;/api/admin&quot;)
+    .RequireAuthorization(&quot;AdminOnly&quot;);
+
+admin.MapGet(&quot;/stats&quot;, (IProductStore store) =&gt; TypedResults.Ok(new StoreStats(store.Count())));
+
+app.MapGet(&quot;/auth&quot;, [Authorize] () =&gt; &quot;Signed-in callers can read this.&quot;);
+
+app.MapGet(&quot;/health&quot;, () =&gt; TypedResults.Ok(new Health(&quot;ok&quot;))).AllowAnonymous();</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>RequireAuthorization()</code> with no argument requires only an authenticated user. <code translate="no" v-pre>AllowAnonymous()</code> opts an endpoint out of authorization metadata. That is how the login and health endpoints stay public while the group around them is protected. Call <code translate="no" v-pre>UseAuthentication</code> before <code translate="no" v-pre>UseAuthorization</code> if you configure middleware order yourself; <code translate="no" v-pre>WebApplication</code> also adds both automatically when it detects the services.</p>
+<h3 id="test-with-dotnet-user-jwts">Test with <code translate="no" v-pre>dotnet user-jwts</code></h3>
+<p>During local development, <code translate="no" v-pre>dotnet user-jwts</code> issues a token signed with a development key. When the app loads its JWT bearer options from the <code translate="no" v-pre>Authentication:Schemes</code> configuration shown above, the tool also adds the matching validation settings to the project&#x27;s <code translate="no" v-pre>appsettings.json</code>:</p>
+<div id="test-with-dotnet-user-jwts-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">dotnet user-jwts create
+dotnet user-jwts create --scope &quot;greetings_api&quot; --role &quot;admin&quot;</code></pre>
+</doc-codeblock></div>
+<p>Send the printed token with the usual header:</p>
+<div id="test-with-dotnet-user-jwts-code-2" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">curl -i -H &quot;Authorization: Bearer {token}&quot; https://localhost:{port}/hello</code></pre>
+</doc-codeblock></div>
+<p>Use the scopes and roles your policy requires. The tool also accepts <code translate="no" v-pre>--file &lt;file.cs&gt;</code> for a file-based app; pass <code translate="no" v-pre>--audience</code> when there is no project URL. The self-contained <code translate="no" v-pre>minimal-apis.cs</code> sample signs its own token through <code translate="no" v-pre>/auth/login</code>, so it does not need <code translate="no" v-pre>dotnet user-jwts</code>. The tool is for development only; production apps validate tokens from a real identity provider.</p>
+<h2 id="validation-and-problems">Validation and problems</h2>
+<p>In .NET 11, <code translate="no" v-pre>builder.Services.AddValidation()</code> enables automatic validation of minimal API request bodies, query parameters, and headers decorated with <code translate="no" v-pre>System.ComponentModel.DataAnnotations</code> attributes. An invalid request returns <code translate="no" v-pre>400 Bad Request</code> as a Problem Details document. The response type is <code translate="no" v-pre>HttpValidationProblemDetails</code>; include it in a source-generated JSON context when using source generation.</p>
+<div id="validation-and-problems-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">builder.Services.AddValidation();
+
+app.MapPost(&quot;/products&quot;, (ProductRequest product) =&gt; TypedResults.Ok(product));
+
+public sealed record ProductRequest(
+    [Required] string Name,
+    [Range(0, 10_000)] decimal Price,
+    [Required] string Category);</code></pre>
+</doc-codeblock></div>
+<p>Call <code translate="no" v-pre>.DisableValidation()</code> on an endpoint that needs to handle invalid input itself. See <a href="../validation/">Validation</a> for localization, custom validators, and error response customization.</p>
 <h2 id="controllers">Controllers</h2>
-<p>A class, attributes, and filters.</p>
+<p>Controllers group actions in a class with attributes. They are the right choice when an existing MVC application already uses them, when you depend on MVC filters or model binding features that have no minimal API equivalent, or when a team&#x27;s conventions are controller-based.</p>
+<div id="controllers-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-csharp"><code v-pre class="language-csharp">[ApiController]
+[Route(&quot;api/[controller]&quot;)]
+public sealed class ProductsController(IProductStore store) : ControllerBase
+{
+    [HttpGet(&quot;{id:int}&quot;)]
+    public ActionResult&lt;Product&gt; Get(int id) =&gt;
+        store.Find(id) is { } product ? Ok(product) : NotFound();
+}</code></pre>
+</doc-codeblock></div>
+<p>Map them with <code translate="no" v-pre>app.MapControllers()</code> after <code translate="no" v-pre>builder.Services.AddControllers()</code>.</p>
 <h2 id="choosing">Choosing</h2>
-<p>Size of the API, filters you need, and the style of the rest of the solution.</p>
-<h2 id="the-handler">The handler</h2>
-<p>A method that takes a request and returns a result. Business rules stay out of it.</p>
+<p>Minimal APIs keep a small endpoint close to its route and handler, reduce ceremony, and work well with endpoint filters, route groups, and OpenAPI metadata. Controllers give a class-based organization and the MVC filter/model-binding pipeline. The HTTP contract is the same either way; business rules still belong in a service, not in the handler.</p>
+<retype-table copy-text="| Concern | Minimal API | Controller |
+| --- | --- | --- |
+| Small endpoint | `app.MapGet(...)` | Action method |
+| Shared prefix and auth | `MapGroup(...).RequireAuthorization(...)` | `[Route]` and `[Authorize]` on the class |
+| Filters | Endpoint filters, group filters | MVC action and resource filters |
+| Binding | Inferred parameter binding and `[From*]` | Model binding and `[From*]` |
+| OpenAPI | `.WithName`, `.Produces`, `.WithSummary` | Attributes and XML comments |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Concern</th>
+<th>Minimal API</th>
+<th>Controller</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small endpoint</td>
+<td><code translate="no" v-pre>app.MapGet(...)</code></td>
+<td>Action method</td>
+</tr>
+<tr>
+<td>Shared prefix and auth</td>
+<td><code translate="no" v-pre>MapGroup(...).RequireAuthorization(...)</code></td>
+<td><code translate="no" v-pre>[Route]</code> and <code translate="no" v-pre>[Authorize]</code> on the class</td>
+</tr>
+<tr>
+<td>Filters</td>
+<td>Endpoint filters, group filters</td>
+<td>MVC action and resource filters</td>
+</tr>
+<tr>
+<td>Binding</td>
+<td>Inferred parameter binding and <code translate="no" v-pre>[From*]</code></td>
+<td>Model binding and <code translate="no" v-pre>[From*]</code></td>
+</tr>
+<tr>
+<td>OpenAPI</td>
+<td><code translate="no" v-pre>.WithName</code>, <code translate="no" v-pre>.Produces</code>, <code translate="no" v-pre>.WithSummary</code></td>
+<td>Attributes and XML comments</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
 <h2 id="code-example">Code example</h2>
-<p>A short C# sample will go here. A sample longer than about 30 lines will live in a companion <code translate="no" v-pre>.cs</code> file next to this page.</p>
+<p>The complete runnable sample is <a href="../minimal-apis.cs">minimal-apis.cs</a>. Save it as <code translate="no" v-pre>minimal-apis.cs</code> in an empty directory and run <code translate="no" v-pre>dotnet run minimal-apis.cs</code>. It registers a singleton store and a scoped pricing service, maps a product group with a timing filter, issues and validates JWTs, checks policies and group-level authorization, calls every endpoint through <code translate="no" v-pre>HttpClient</code>, and prints <code translate="no" v-pre>minimal api sample passed</code>.</p>
+<p>It uses these packages:</p>
+<retype-table copy-text="| Package | Version |
+| --- | --- |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.1 |
+| System.IdentityModel.Tokens.Jwt | 8.26.0 |
+| Microsoft.AspNetCore.OpenApi | 11.0.1 |
+| System.Text.Json | 11.0.1 |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft.AspNetCore.Authentication.JwtBearer</td>
+<td>11.0.1</td>
+</tr>
+<tr>
+<td>System.IdentityModel.Tokens.Jwt</td>
+<td>8.26.0</td>
+</tr>
+<tr>
+<td>Microsoft.AspNetCore.OpenApi</td>
+<td>11.0.1</td>
+</tr>
+<tr>
+<td>System.Text.Json</td>
+<td>11.0.1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<p>The JWT signing key and fake users are development-only. Replace them with a key from configuration or a secret store, hashed passwords, and issuer/audience values from your identity provider. The <a href="../../authentication/overview/">Authentication</a> and <a href="../../authorization/overview/">Authorization</a> sections cover the full identity stack.</p>
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="../routing-and-binding/">Routing and model binding</a></li>
+<li><a href="../openapi/">OpenAPI</a></li>
+<li><a href="../../../platform/http-clients/">Platform HTTP clients</a></li>
+<li><a href="../validation/">Validation</a></li>
+<li><a href="../error-handling/">Error handling</a></li>
+<li><a href="../../authentication/overview/">Authentication</a></li>
+<li><a href="../../authorization/overview/">Authorization</a></li>
 </ul>
 <hr>
 <p><strong>Next:</strong> <a href="../routing-and-binding/">Routing and Model Binding</a></p>
@@ -233,7 +709,17 @@
             <div class="card-compact-header">
                 <span class="card-compact-title">OpenAPI</span>
             </div>
-            <p class="card-compact-description">OpenAPI is the contract. Swagger UI is one way to read it.</p>
+            <p class="card-compact-description">OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/csharp/aspnet-core/web-apis/routing-and-binding/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Routing and Model Binding</span>
+            </div>
+            <p class="card-compact-description">How a request URL and body become arguments on a handler.</p>
         </div>
     </a>
 </div>
@@ -315,6 +801,6 @@
 
     <div id="retype-overlay-target"></div>
 
-        <script data-cfasync="false">window.__DOCS__ = { "title": "Minimal APIs and Controllers", level: 4, icon: "file", hasPrism: false, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/aspnet-core/web-apis/minimal-apis-and-controllers.md" }</script>
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Minimal APIs and Controllers", level: 4, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/csharp/aspnet-core/web-apis/minimal-apis-and-controllers.md" }</script>
 </body>
 </html>

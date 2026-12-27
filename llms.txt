@@ -137,13 +137,13 @@
 - [Idempotent Requests](https://wshaddix.com/csharp/aspnet-core/web-apis/idempotent-requests.md): A client that retries a POST needs the server to recognize the same attempt.
 - [Webhooks](https://wshaddix.com/csharp/aspnet-core/web-apis/webhooks.md): An HTTP callback the app receives, or sends, when something has already happened.
 - [Conditional Requests](https://wshaddix.com/csharp/aspnet-core/web-apis/conditional-requests.md): Two clients edit the same resource. The second save should fail instead of erasing the first.
-- [Minimal APIs and Controllers](https://wshaddix.com/csharp/aspnet-core/web-apis/minimal-apis-and-controllers.md): ASP.NET Core has two ways to declare an endpoint. Pick one per project and stay with it unless a feature forces the other.
+- [Minimal APIs and Controllers](https://wshaddix.com/csharp/aspnet-core/web-apis/minimal-apis-and-controllers.md): ASP.NET Core has two ways to declare an endpoint. Minimal APIs map delegates on a WebApplication; controllers put actions on classes. Pick one per project and stay with it unless a feature forces the other.
 - [JSON Serialization](https://wshaddix.com/csharp/aspnet-core/web-apis/json-serialization.md): How an ASP.NET Core API turns a request body into an object and an object into a response.
 - [Routing and Model Binding](https://wshaddix.com/csharp/aspnet-core/web-apis/routing-and-binding.md): How a request URL and body become arguments on a handler.
 - [File Uploads](https://wshaddix.com/csharp/aspnet-core/web-apis/file-uploads.md): The API can accept the bytes, or the client can write them straight to storage and tell the API when they have landed.
 - [Validation](https://wshaddix.com/csharp/aspnet-core/web-apis/validation.md): Reject a request that cannot succeed before any state changes.
 - [Error Handling](https://wshaddix.com/csharp/aspnet-core/web-apis/error-handling.md): One error shape for the whole API, so every client parses failures the same way.
-- [OpenAPI](https://wshaddix.com/csharp/aspnet-core/web-apis/openapi.md): OpenAPI is the contract. Swagger UI is one way to read it.
+- [OpenAPI](https://wshaddix.com/csharp/aspnet-core/web-apis/openapi.md): OpenAPI is the contract a client generator reads. Swagger UI and Scalar are ways to browse that contract. ASP.NET Core generates the document from the endpoints and their metadata; incomplete metadata is what produces a weak generated client.
 - [CORS](https://wshaddix.com/csharp/aspnet-core/web-apis/cors.md): Browsers refuse a cross-origin call unless the API says it is allowed. Non-browser clients ignore CORS.
 - [Rate Limiting](https://wshaddix.com/csharp/aspnet-core/web-apis/rate-limiting.md): The built-in rate limiter slows a caller down before they crowd out everyone else.
 - [Pagination, Filtering, and Sorting](https://wshaddix.com/csharp/aspnet-core/web-apis/pagination.md): List endpoints return a page, not a table.
